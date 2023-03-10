@@ -1,0 +1,485 @@
+{
+  "date": "2026-11-25",
+  "training_regime": "unsupervised",
+  "variant": "radius-gated local interleaved 3D RoPE posterior",
+  "status": "Locality regressions and short real-data integration checks passed; benchmark accuracy improvement unproven.",
+  "valid_as_accuracy_result": false,
+  "full_training_completed": false,
+  "full_benchmark_completed": false,
+  "support": {
+    "radius_m": 0.4,
+    "spatial_sigma_m": 0.2,
+    "rope_scale_m": 0.2,
+    "total_components_including_outlier": 128,
+    "max_candidate_components_per_point": 8,
+    "candidate_search": "Four-curve approximate kNN followed by exact metric-radius filtering",
+    "edge_affinity": "Relative interleaved 3D RoPE dot product minus squared Euclidean distance / (2 sigma^2)",
+    "unsupported_points": "Entirely assigned to outlier mass; never forced into remote components or dropped from encoder input",
+    "sparse_storage": "Only admitted point/component edges stored in COO",
+    "geometric_guarantee": "Every admitted point is within radius of its fixed component anchor; component diameter <= 2 * radius",
+    "connectivity_limit": "Euclidean locality does not prove object/surface graph connectivity",
+    "shared_support_in": [
+      "Point/component posteriors",
+      "SC empirical teacher",
+      "CC joint posterior/teacher",
+      "Local representative selection",
+      "Final registration patches"
+    ]
+  },
+  "tests": {
+    "count": 83,
+    "passed": 83,
+    "log": "/data/disk1/data/udpreg-runs/serialized_20261124/local_clustering_tests.log",
+    "new_regressions": [
+      "Disconnected point blocks 5 m apart with identical features cannot share a component",
+      "Unsupported points contribute no inlier mass and never enter matching patches",
+      "RoPE changes local affinity and preserves shared-translation relative scoring",
+      "Empty neighborhoods yield zero probability and finite zero gradients without remote fallback"
+    ],
+    "existing_checks": [
+      "All three unsupervised losses finite and cluster head gradients nonzero",
+      "Poisoned annotation fields leave losses and gradients unchanged",
+      "Pair-only training/validation metadata and supervised checkpoint rejection"
+    ]
+  },
+  "support_audit": {
+    "radius_m": 0.4,
+    "inlier_components": 127,
+    "clouds": [
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/rgbd-scenes-v2-scene_01/cloud_bin_1.npy",
+        "points": 27340,
+        "coverage": 0.9993782639503479,
+        "multiple_candidates": 0.9946964383125305,
+        "mean_candidates": 6.452377796173096,
+        "max_accepted_distance_m": 0.39993521571159363
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/rgbd-scenes-v2-scene_06/cloud_bin_1.npy",
+        "points": 22025,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 6.9210896492004395,
+        "max_accepted_distance_m": 0.39993518590927124
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/analysis-by-synthesis-apt2-luke/cloud_bin_5.npy",
+        "points": 21727,
+        "coverage": 1.0,
+        "multiple_candidates": 0.9984350800514221,
+        "mean_candidates": 7.690108776092529,
+        "max_accepted_distance_m": 0.39994075894355774
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-pumpkin/cloud_bin_53.npy",
+        "points": 25941,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 6.968043327331543,
+        "max_accepted_distance_m": 0.3999837636947632
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-pumpkin/cloud_bin_9.npy",
+        "points": 39020,
+        "coverage": 1.0,
+        "multiple_candidates": 0.998077929019928,
+        "mean_candidates": 5.189646244049072,
+        "max_accepted_distance_m": 0.39996781945228577
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-chess/cloud_bin_23.npy",
+        "points": 30353,
+        "coverage": 1.0,
+        "multiple_candidates": 0.9986163377761841,
+        "mean_candidates": 5.334563732147217,
+        "max_accepted_distance_m": 0.4000000059604645
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/sun3d-mit_w20_athena-sc_athena_oct_29_2012_scan1_erika_2/cloud_bin_65.npy",
+        "points": 20403,
+        "coverage": 1.0,
+        "multiple_candidates": 0.9987747073173523,
+        "mean_candidates": 6.881340980529785,
+        "max_accepted_distance_m": 0.39993512630462646
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/sun3d-mit_w20_athena-sc_athena_oct_29_2012_scan1_erika_2/cloud_bin_68.npy",
+        "points": 29724,
+        "coverage": 1.0,
+        "multiple_candidates": 0.997308611869812,
+        "mean_candidates": 6.363746643066406,
+        "max_accepted_distance_m": 0.3999360501766205
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-stairs/cloud_bin_1.npy",
+        "points": 30299,
+        "coverage": 1.0,
+        "multiple_candidates": 0.9956434965133667,
+        "mean_candidates": 6.243935585021973,
+        "max_accepted_distance_m": 0.3999766707420349
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-chess/cloud_bin_17.npy",
+        "points": 23396,
+        "coverage": 0.9999999403953552,
+        "multiple_candidates": 0.9999999403953552,
+        "mean_candidates": 7.0639424324035645,
+        "max_accepted_distance_m": 0.399982750415802
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/bundlefusion-copyroom_1/cloud_bin_39.npy",
+        "points": 20607,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 7.728102207183838,
+        "max_accepted_distance_m": 0.3999347686767578
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-office/cloud_bin_13.npy",
+        "points": 26810,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 7.425401210784912,
+        "max_accepted_distance_m": 0.39996910095214844
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/rgbd-scenes-v2-scene_05/cloud_bin_5.npy",
+        "points": 9001,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 7.890789985656738,
+        "max_accepted_distance_m": 0.39989006519317627
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-chess/cloud_bin_26.npy",
+        "points": 35254,
+        "coverage": 1.0,
+        "multiple_candidates": 0.9831224679946899,
+        "mean_candidates": 4.47418737411499,
+        "max_accepted_distance_m": 0.3999880850315094
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/sun3d-hotel_sf-scan1_2/cloud_bin_49.npy",
+        "points": 31366,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 6.221450328826904,
+        "max_accepted_distance_m": 0.39993682503700256
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/7-scenes-fire/cloud_bin_0.npy",
+        "points": 17261,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 7.771739482879639,
+        "max_accepted_distance_m": 0.39999526739120483
+      }
+    ],
+    "mean_coverage": 0.9999611377716064,
+    "mean_multiple_candidates": 0.997792188078165,
+    "extreme_size_training_clouds": [
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/sun3d-hotel_sf-scan1_2/cloud_bin_79.npy",
+        "points": 1383,
+        "coverage": 1.0,
+        "multiple_candidates": 1.0,
+        "mean_candidates": 8.0,
+        "max_accepted_distance_m": 0.3015565872192383
+      },
+      {
+        "path": "/data/disk1/data/3DMatch/voxel_002_ocf/train/sun3d-brown_cs_3-brown_cs3/cloud_bin_1.npy",
+        "points": 92887,
+        "coverage": 0.9998815655708313,
+        "multiple_candidates": 0.9898155331611633,
+        "mean_candidates": 4.003251075744629,
+        "max_accepted_distance_m": 0.3999362587928772
+      }
+    ],
+    "audit_scope": "16 uniformly spaced training-pair source clouds plus smallest/largest cached training fragments; no registration accuracy claim."
+  },
+  "smoke_training": {
+    "configuration": "/data/disk1/data/udpreg-runs/serialized_20261124/local_clustering_smoke/config.yaml",
+    "source_snapshot": "/data/disk1/data/udpreg-runs/serialized_20261124/local_clustering_smoke/output",
+    "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/local_clustering_smoke/output/checkpoints/model_best_loss.pth",
+    "scope": "15-second augmented training, 59 optimizer steps, 8-pair unlabeled validation. Checks integration, not convergence.",
+    "metrics": [
+      {
+        "epoch": 1,
+        "phase": "train",
+        "pairs": 59,
+        "planned_pairs": 20642,
+        "budget_exhausted": true,
+        "duration_seconds": 15.021282647037879,
+        "pairs_per_second": 3.9277604573690983,
+        "optimizer_steps": 59,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0001,
+        "training_regime": "unsupervised",
+        "saliency_metrics_computed": false,
+        "metrics": {
+          "loss": 9.463155504000389,
+          "self_consistency": 1.095223329835019,
+          "cross_consistency": 0.005877782101348295,
+          "local_contrastive": 8.362054315664,
+          "estimated_pose_valid": 0.03389830508474576,
+          "local_coverage": 0.9999591970847825,
+          "local_multiple_candidates": 0.9983561402660305,
+          "self_marginal_residual": 0.02825991004326586
+        },
+        "input_points": {
+          "source_min": 8500,
+          "source_max": 48408,
+          "source_mean": 26648.20338983051,
+          "target_min": 7536,
+          "target_max": 60593,
+          "target_mean": 29157.86440677966,
+          "points_per_second": 219192.86637278448,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 1576.39599609375,
+        "peak_reserved_mib": 3932.0
+      },
+      {
+        "epoch": 1,
+        "phase": "val",
+        "pairs": 8,
+        "planned_pairs": 8,
+        "budget_exhausted": false,
+        "duration_seconds": 1.0555989919230342,
+        "pairs_per_second": 7.578635505729334,
+        "optimizer_steps": 0,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0001,
+        "training_regime": "unsupervised",
+        "saliency_metrics_computed": false,
+        "metrics": {
+          "loss": 8.181554138660431,
+          "self_consistency": 1.198827788233757,
+          "cross_consistency": 0.09422604367136955,
+          "local_contrastive": 6.888500332832336,
+          "estimated_pose_valid": 0.25,
+          "local_coverage": 1.0,
+          "local_multiple_candidates": 0.9999033436179161,
+          "self_marginal_residual": 0.030454042833298445
+        },
+        "input_points": {
+          "source_min": 4323,
+          "source_max": 37942,
+          "source_mean": 18877.875,
+          "target_min": 4777,
+          "target_max": 37808,
+          "target_mean": 18458.0,
+          "points_per_second": 282954.9879124722,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 352.8232421875,
+        "peak_reserved_mib": 3932.0
+      }
+    ]
+  },
+  "resources": {
+    "gpu": "NVIDIA RTX A4500",
+    "torch_version": "2.2.0+cu121",
+    "input_voxel_size": 0.02,
+    "input_point_count_cap": null,
+    "clustering": {
+      "posterior": "local_rope",
+      "radius_m": 0.4,
+      "spatial_sigma_m": 0.2
+    },
+    "saliency_supervision": false,
+    "augmentation": false,
+    "note": "Training-mode steps including collation, configured objective and optimizer; different backbone parameter counts.",
+    "measurements": [
+      {
+        "backbone": "spconv",
+        "pairs": 32,
+        "warmup_pairs": 4,
+        "parameters": 10495365,
+        "duration_seconds": 7.424554135999642,
+        "pairs_per_second": 4.31002312244458,
+        "points_per_second": 251481.22914839635,
+        "mean_points_per_cloud": 29174.0,
+        "min_points_per_cloud": 9001,
+        "max_points_per_cloud": 50837,
+        "peak_allocated_mib": 1539.154296875,
+        "peak_reserved_mib": 2430.0,
+        "amp_skipped_steps": 0,
+        "training_regime": "unsupervised",
+        "mean_metrics": {
+          "loss": 9.335835963487625,
+          "self_consistency": 1.0953787043690681,
+          "cross_consistency": 0.007662646705284715,
+          "local_contrastive": 8.232794716954231,
+          "estimated_pose_valid": 0.0625,
+          "local_coverage": 0.9999576080590487,
+          "local_multiple_candidates": 0.9980938695371151,
+          "self_marginal_residual": 0.03275037236744538
+        },
+        "final_losses": {
+          "loss": 8.335029602050781,
+          "self_consistency": 1.1534357070922852,
+          "cross_consistency": -0.0,
+          "local_contrastive": 7.181594371795654
+        }
+      }
+    ]
+  },
+  "resource_scope": "32 measured training steps after 4 warm-up steps; augmentation disabled; includes some accepted-pose CC steps; no claim of comparative speed gain.",
+  "registration_check": {
+    "scope": "8-pair 3DMatch subset after 59 updates; pipeline diagnostic only.",
+    "summary": {
+      "benchmark": "3DMatch",
+      "backbone": "spconv",
+      "training_regime": "unsupervised",
+      "ground_truth_used_for_inference": false,
+      "evaluation_reference": "OCFNet correspondence-based RANSAC",
+      "timing_scope": "Inference includes learned GMM/component matching; matching includes patch OT",
+      "method": "udp",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/local_clustering_smoke/output/checkpoints/model_best_loss.pth",
+      "checkpoint_epoch": 1,
+      "evaluated_pairs": 8,
+      "total_benchmark_pairs": 1623,
+      "full_benchmark": false,
+      "input_voxel_size": 0.02,
+      "uninformative_ground_truth_pairs": 0,
+      "input_voxel_method": "representative",
+      "input_point_count_cap": null,
+      "feature_matching_keypoints": null,
+      "correspondence_budget": 1000,
+      "registration_keypoints": null,
+      "gmm_fallback_pairs": 0,
+      "seed": 0,
+      "registration_protocol": {
+        "information_rmse_threshold": 0.2,
+        "exclude_consecutive_fragments": true,
+        "uninformative_information": "counted_as_failure",
+        "ransac_distance": 0.05,
+        "ransac_iterations": 50000,
+        "ransac_confidence": 0.999,
+        "mutual_feature_matching": false,
+        "refinement": "none"
+      },
+      "gmm_settings": {
+        "total_components": 128,
+        "outlier_component": true,
+        "learned_posterior": true,
+        "posterior": "local_rope",
+        "radius_m": 0.4,
+        "spatial_sigma_m": 0.2,
+        "rope_scale_m": 0.2,
+        "k": 8,
+        "candidate_window": 32,
+        "patch_size": 64
+      },
+      "macro_registration_recall": 0.3333333333333333,
+      "macro_feature_match_recall": 0.25,
+      "macro_successful_rre_degrees": 3.513761301090601,
+      "macro_successful_rte_meters": 0.07146161669317361,
+      "median_rotation_error_degrees": 27.699524946876423,
+      "median_translation_error_meters": 1.3427424271048491,
+      "median_inference_ms": 105.13203649315983,
+      "median_matching_ms": 3.9582704775966704,
+      "mean_local_coverage": 0.9998044036328793,
+      "median_gmm_ms": 0.0,
+      "median_ransac_ms": 101.16111300885677,
+      "duration_seconds": 2.713867999962531,
+      "scenes": {
+        "7-scenes-redkitchen": {
+          "pairs": 1,
+          "eligible_pairs": 0,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": null,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-home_at-home_at_scan1_2013_jan_1": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-home_md-home_md_scan9_2012_sep_30": {
+          "pairs": 1,
+          "eligible_pairs": 0,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": null,
+          "feature_match_recall": 1.0
+        },
+        "sun3d-hotel_uc-scan3": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 1,
+          "successful_mean_rre_degrees": 3.175336480197223,
+          "successful_mean_rte_meters": 0.08806477579780513,
+          "registration_recall": 1.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel1": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": 0.0,
+          "feature_match_recall": 1.0
+        },
+        "sun3d-hotel_umd-maryland_hotel3": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_76_studyroom-76-1studyroom2": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 1,
+          "successful_mean_rre_degrees": 3.852186121983979,
+          "successful_mean_rte_meters": 0.05485845758854209,
+          "registration_recall": 1.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "successful_pairs": 0,
+          "successful_mean_rre_degrees": null,
+          "successful_mean_rte_meters": null,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        }
+      },
+      "peak_allocated_mib": 361.0517578125
+    }
+  },
+  "pending": [
+    "Converged training and full 3DMatch/3DLoMatch evaluation",
+    "Ablate radius/distance prior against radius plus interleaved 3D RoPE under identical training/evaluation budgets"
+  ],
+  "source_sha256": {
+    "models/local_posterior.py": "f01603b267c35a001c25c0d2d61565773b6100e52c3a8e299173cbc552dafadf",
+    "models/model.py": "8c0cb6d115f7d8dada65229e8eb5cdd434922f449e09d7e05cb9adb3df11da69",
+    "lib/probabilistic.py": "aa89e069466f933344ea12b31a7196f85356020cdaab86d3d52b398ea9f88235",
+    "lib/unsupervised_loss.py": "3d1646258ba428d95f188b1b5755d694b2ca833d26f27d5caba24123fef9eb70",
+    "lib/trainer.py": "e1bdbd0a5fc6f210411ce14a805e14da61f6361b0457ba59088bb7690c9bc11e",
+    "scripts/evaluate_registration.py": "e3ba12e46c9e92c4b04bda876d2f903aca75c357ed00b3d5b128865e55bb5ee6",
+    "scripts/benchmark_backbone.py": "25e0cea1e774a52772e8c7399d4ccbf828424f0d18564809b81e3d380918d9f7",
+    "configs/train/indoor.yaml": "0179bf211cf8ffc1216ab70dc57b768cf58c288d357b6d13d11a657435439d55",
+    "configs/test/indoor.yaml": "07c1b855120c688f382dafda5e76ee6c93192b4ba9e61d4eb9d9b9f441f5912a",
+    "tests/test_local_posterior.py": "ac14df03197851728463843cfbc6ff7e5be99fabca7393507eb2c78ac9345ece",
+    "tests/test_unsupervised.py": "f29b4dc1f6da2498aedc0ceb4a18cd2dde8921c90f8915c769a1481dbccc1237"
+  }
+}

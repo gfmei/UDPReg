@@ -1,0 +1,49 @@
+{
+  "gpu": "NVIDIA RTX A4500",
+  "torch_version": "2.2.0+cu121",
+  "input_voxel_size": 0.02,
+  "input_point_count_cap": null,
+  "saliency_supervision": false,
+  "augmentation": false,
+  "note": "Training-mode steps including collation, descriptors, overlap loss and optimizer; different backbone parameter counts. spconv uses equivalent single-cloud normalization reductions.",
+  "measurements": [
+    {
+      "backbone": "kpconv",
+      "pairs": 32,
+      "warmup_pairs": 4,
+      "parameters": 7039347,
+      "duration_seconds": 7.54593521496281,
+      "pairs_per_second": 4.240693709713715,
+      "points_per_second": 247435.99657437584,
+      "mean_points_per_cloud": 29174.0,
+      "min_points_per_cloud": 9001,
+      "max_points_per_cloud": 50837,
+      "peak_allocated_mib": 1708.1806640625,
+      "peak_reserved_mib": 4046.0,
+      "amp_skipped_steps": 0,
+      "final_circle_loss": 1.3600516319274902,
+      "final_overlap_loss": 0.31077367067337036
+    },
+    {
+      "backbone": "spconv",
+      "pairs": 32,
+      "warmup_pairs": 4,
+      "parameters": 10474116,
+      "duration_seconds": 2.9105387850431725,
+      "pairs_per_second": 10.994527942538769,
+      "points_per_second": 641508.7163912521,
+      "mean_points_per_cloud": 29174.0,
+      "min_points_per_cloud": 9001,
+      "max_points_per_cloud": 50837,
+      "peak_allocated_mib": 959.5009765625,
+      "peak_reserved_mib": 1072.0,
+      "amp_skipped_steps": 0,
+      "final_circle_loss": 1.3696390390396118,
+      "final_overlap_loss": 0.31307631731033325
+    }
+  ],
+  "ocfnet_revision": "fb5e1cb00cdc1ee53d8b8fa8bcfeec75a3a8e595",
+  "training_regime": "supervised_legacy",
+  "valid_as_unsupervised_udpreg_result": false,
+  "scope_note": "Historical engineering diagnostic using a supervised objective. Not an experiment of the manuscript UDPReg method."
+}

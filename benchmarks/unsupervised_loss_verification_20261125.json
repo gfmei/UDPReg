@@ -1,0 +1,227 @@
+{
+  "date": "2026-11-25",
+  "variant": "Local reliability-filtered, regularized unsupervised objective",
+  "training_regime": "unsupervised",
+  "status": "Correctness/short training checks passed; registration-accuracy improvement unproven.",
+  "full_training_completed": false,
+  "full_benchmark_completed": false,
+  "valid_as_accuracy_result": false,
+  "unsupervised_boundary": {
+    "real_poses_used": false,
+    "real_correspondences_used": false,
+    "real_overlap_used": false,
+    "annotations_only_in_separate_evaluation": true,
+    "loss_accepts_model_output_only": true,
+    "poisoned_annotation_loss_and_gradient_invariance_verified": true,
+    "pair_filename_only_training_verified": true
+  },
+  "objective": {
+    "weights": {
+      "w_self_consistency": 1.0,
+      "w_cross_consistency": 1.0,
+      "w_local_contrastive": 1.0,
+      "w_cross_pseudo": 0.5,
+      "w_feature_variance": 0.1,
+      "w_feature_covariance": 0.01
+    },
+    "self_consistency": "Local empirical-teacher KL weighted by inverse normalized teacher entropy",
+    "cross_consistency": "Local joint teacher under self-estimated pose; geometric overlap support from opposite-cloud matched components",
+    "local_contrastive": "Geometric representatives with nearby/duplicate reference negatives excluded",
+    "cross_pseudo": "Mutual transport positives filtered by both conditional probabilities, entropy certainty and rigid pair-distance compatibility",
+    "feature_variance": "Per-channel std floor on sqrt(D)-scaled unit descriptors",
+    "feature_covariance": "Off-diagonal descriptor covariance penalty",
+    "feature_regularization_point_budget": 2048,
+    "vicreg_inspiration": "https://arxiv.org/abs/2105.04906",
+    "vicreg_scope": "Adapted moment regularizers only; not the full two-view VICReg objective",
+    "labels_or_additional_encoder_passes_required": false
+  },
+  "geometry": {
+    "input_voxel_size_m": 0.02,
+    "input_point_count_cap": null,
+    "cluster_radius_m": 0.4,
+    "local_radius_admission_preserved": true
+  },
+  "tests": {
+    "count": 91,
+    "passed": 91,
+    "skipped": 0,
+    "log": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_loss_tests.log",
+    "new_checks": [
+      "Almost-uniform mutual transport creates no pseudo-positive gradient",
+      "Rigid-distance filtering is invariant to independent proper coordinate-frame changes",
+      "Confident nonrigid false positive rejected",
+      "Accepted pseudo positives have finite nonzero CUDA descriptor gradients",
+      "Nearby false negatives have exactly zero gradient",
+      "Feature collapse/redundancy penalized; finite nonzero near-collapse gradients",
+      "Own-cloud proximity cannot create positive overlap targets without opposite-cloud support",
+      "Uncertain empirical teacher has reduced gradient influence"
+    ]
+  },
+  "smoke": {
+    "configuration": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_loss_smoke/config.yaml",
+    "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_loss_smoke/output/checkpoints/model_best_loss.pth",
+    "scope": "15 seconds, 62 augmented optimizer updates, 8-pair unlabeled validation; not convergence.",
+    "metrics": [
+      {
+        "epoch": 1,
+        "phase": "train",
+        "pairs": 62,
+        "planned_pairs": 20642,
+        "budget_exhausted": true,
+        "duration_seconds": 15.00054378702771,
+        "pairs_per_second": 4.13318349522881,
+        "optimizer_steps": 62,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0001,
+        "training_regime": "unsupervised",
+        "saliency_metrics_computed": false,
+        "metrics": {
+          "loss": 4.861459485946163,
+          "self_consistency": 0.8957178583068233,
+          "cross_consistency": 0.018341636946124416,
+          "local_contrastive": 3.9319093150477253,
+          "estimated_pose_valid": 0.06451612903225806,
+          "local_coverage": 0.9999611714193898,
+          "cross_pseudo": 0.0,
+          "feature_variance": 0.0012445155035464032,
+          "feature_covariance": 1.5366184670598275,
+          "pseudo_match_fraction": 0.0,
+          "pseudo_match_confidence": 0.0,
+          "local_multiple_candidates": 0.9984289523093931,
+          "self_marginal_residual": 0.029347621535341584
+        },
+        "input_points": {
+          "source_min": 8500,
+          "source_max": 48408,
+          "source_mean": 26452.870967741936,
+          "target_min": 7304,
+          "target_max": 60593,
+          "target_mean": 28730.24193548387,
+          "points_per_second": 228081.9314669609,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 1576.40625,
+        "peak_reserved_mib": 3932.0
+      },
+      {
+        "epoch": 1,
+        "phase": "val",
+        "pairs": 8,
+        "planned_pairs": 8,
+        "budget_exhausted": false,
+        "duration_seconds": 0.9997070030076429,
+        "pairs_per_second": 8.00234466291804,
+        "optimizer_steps": 0,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0001,
+        "training_regime": "unsupervised",
+        "saliency_metrics_computed": false,
+        "metrics": {
+          "loss": 3.9813136756420135,
+          "self_consistency": 0.9501178041100502,
+          "cross_consistency": 0.0,
+          "local_contrastive": 2.997113198041916,
+          "estimated_pose_valid": 0.0,
+          "local_coverage": 1.0,
+          "cross_pseudo": 0.0,
+          "feature_variance": 0.0023304172791540623,
+          "feature_covariance": 3.384967118501663,
+          "pseudo_match_fraction": 0.0,
+          "pseudo_match_confidence": 0.0,
+          "local_multiple_candidates": 0.9999033436179161,
+          "self_marginal_residual": 0.033979358384385705
+        },
+        "input_points": {
+          "source_min": 4323,
+          "source_max": 37942,
+          "source_mean": 18877.875,
+          "target_min": 4777,
+          "target_max": 37808,
+          "target_mean": 18458.0,
+          "points_per_second": 298774.5400416251,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 352.8232421875,
+        "peak_reserved_mib": 3932.0
+      }
+    ],
+    "early_pseudo_status": "No cross-cloud pseudo positives accepted during this short run. Acceptance must be monitored during full training; rare accepted branch is verified separately on CPU/CUDA.",
+    "cross_consistency_exercised_in_training": true
+  },
+  "resources": {
+    "gpu": "NVIDIA RTX A4500",
+    "torch_version": "2.2.0+cu121",
+    "input_voxel_size": 0.02,
+    "input_point_count_cap": null,
+    "clustering": {
+      "posterior": "local_rope",
+      "radius_m": 0.4,
+      "spatial_sigma_m": 0.2
+    },
+    "saliency_supervision": false,
+    "augmentation": false,
+    "note": "Training-mode steps including collation, configured objective and optimizer; different backbone parameter counts.",
+    "measurements": [
+      {
+        "backbone": "spconv",
+        "pairs": 32,
+        "warmup_pairs": 4,
+        "parameters": 10495365,
+        "duration_seconds": 7.357055453932844,
+        "pairs_per_second": 4.3495662361623,
+        "points_per_second": 253788.49074759785,
+        "mean_points_per_cloud": 29174.0,
+        "min_points_per_cloud": 9001,
+        "max_points_per_cloud": 50837,
+        "peak_allocated_mib": 1539.15576171875,
+        "peak_reserved_mib": 2428.0,
+        "amp_skipped_steps": 0,
+        "training_regime": "unsupervised",
+        "mean_metrics": {
+          "loss": 4.8268396109342575,
+          "self_consistency": 0.9020277019590139,
+          "cross_consistency": 0.005013946443796158,
+          "local_contrastive": 3.9063726365566254,
+          "estimated_pose_valid": 0.03125,
+          "cross_pseudo": 0.0,
+          "feature_variance": 0.0014616683911299333,
+          "feature_covariance": 1.327919012401253,
+          "pseudo_match_fraction": 0.0,
+          "pseudo_match_confidence": 0.0,
+          "local_coverage": 0.9999576080590487,
+          "local_multiple_candidates": 0.9980938695371151,
+          "self_marginal_residual": 0.03253086289623752
+        },
+        "final_losses": {
+          "loss": 4.30465030670166,
+          "self_consistency": 0.9167066812515259,
+          "cross_consistency": -0.0,
+          "local_contrastive": 3.367122173309326,
+          "cross_pseudo": -0.0,
+          "feature_variance": 0.002177878748625517,
+          "feature_covariance": 2.060354709625244
+        }
+      }
+    ]
+  },
+  "comparisons": "Loss numbers from the previous objective are not comparable. No claim of improved recall or superiority over PREDATOR/original UDPReg.",
+  "pending": [
+    "Converged training and full OCFNet-reference 3DMatch/3DLoMatch evaluation",
+    "Monitor pseudo-match acceptance and accepted-pose quality over training",
+    "Ablate reliability gates, spatial negative exclusion, KL confidence weighting, and moment regularizers"
+  ],
+  "source_sha256": {
+    "lib/unsupervised_loss.py": "8cc08d3087e224460e3f97658f00402e97e7c7bfba219ee0b49f34052c80716e",
+    "lib/unsupervised_regularizers.py": "8cffeda01f1184cef5f8d29d30d59065e8b02bde9ea12db6471b05e6d2aace05",
+    "lib/trainer.py": "7569014e75201aa41829e15aa9f4dac764ee9c5f537a5b609d18f3b3546c4abc",
+    "configs/train/indoor.yaml": "55737fd4529740bc0e617a94a51b8e5894e4bf210f28350d58933dc066816df2",
+    "configs/test/indoor.yaml": "78eb16d616a52287914f5e4a1ef32ad5b1703c3092818d381950114489e5422e",
+    "scripts/benchmark_backbone.py": "866da3287a5da51fb8b5d6da4cbb6007c4edf40d4d5771034b7ffb9e43be6e6c",
+    "tests/test_unsupervised_regularizers.py": "0148f5b742b7efe07fedce60e04a9c28be165d158ef05eb1450fff02228d5d9d",
+    "tests/test_unsupervised.py": "deeece69913121823c501b7f3b8c208d2f1c1dd8d0c060c4bde0eb3873e34ebf"
+  }
+}

@@ -1,0 +1,3993 @@
+{
+  "date": "2026-11-25",
+  "status": "Complete bounded four-arm development study and full control/selected benchmark evaluation.",
+  "training_regime": "unsupervised",
+  "full_training_completed": false,
+  "convergence_established": false,
+  "superiority_over_predator_established": false,
+  "preregistered_plan": {
+    "status": "prepared",
+    "root": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125",
+    "source": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/source",
+    "initial_checkpoint": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth",
+    "initial_checkpoint_sha256": "2ab1e8773c09ffea1648b7439d5d0bec6af9d987e72eb2be0043edd3b4918b7e",
+    "train_pairs": 1280,
+    "validation_pairs": 30,
+    "shared_clouds": 0,
+    "original_train_pair_selection_seed": 20261127,
+    "augmentation_seed": 20261127,
+    "arms": [
+      "control",
+      "partial",
+      "consensus",
+      "combined"
+    ],
+    "maximum_training_seconds_per_arm": 420,
+    "real_annotations_in_training_or_inference": false,
+    "input_voxel_size_m": 0.02,
+    "input_point_count_cap": null,
+    "partial_crop_scope": "Generated auxiliary views only; real training/validation/benchmark clouds are complete.",
+    "primary_unlabeled_selection": "Generated partial-view RANSAC success fraction; break ties by descriptor repeatability.",
+    "selected_model_checkpoints": "Latest fixed-update weights, not best loss across different objectives.",
+    "benchmark_plan": "Complete 3DMatch/3DLoMatch for the control and selected experimental arm; no threshold tuning on benchmark labels."
+  },
+  "preregistered_plan_sha256": "6abfc530977749fbbe341c928df94b5de1cefd857c3fc2ae47e2cd934cd0a3fa",
+  "selection": {
+    "selected_experimental_arm": "combined",
+    "measurements": {
+      "control": {
+        "pairs": 1280,
+        "optimizer_steps": 1280,
+        "pose_success": 0.5625,
+        "repeatability": 0.227294921875
+      },
+      "partial": {
+        "pairs": 1280,
+        "optimizer_steps": 1280,
+        "pose_success": 0.625,
+        "repeatability": 0.2515869140625
+      },
+      "consensus": {
+        "pairs": 1280,
+        "optimizer_steps": 1280,
+        "pose_success": 0.625,
+        "repeatability": 0.2325439453125
+      },
+      "combined": {
+        "pairs": 1280,
+        "optimizer_steps": 1280,
+        "pose_success": 0.75,
+        "repeatability": 0.2601318359375
+      }
+    },
+    "real_benchmark_labels_used_for_selection": false
+  },
+  "benchmark_selection_used_real_labels": false,
+  "constraints": {
+    "real_poses_in_training_or_inference": false,
+    "real_correspondences_in_training_or_inference": false,
+    "real_overlap_labels_in_training": false,
+    "synthetic_identities_from_crop_only": true,
+    "augmentation_metadata_hidden_from_encoder": true,
+    "input_voxel_size_m": 0.02,
+    "input_point_count_cap": null,
+    "crop_scope": "Only generated auxiliary training views; real pairs and complete benchmarks retain all 2 cm cached points."
+  },
+  "experiment_interpretation": {
+    "same_initial_weights_and_optimizer": true,
+    "same_training_filenames": true,
+    "same_real_pair_augmentations": true,
+    "same_real_generated_selection": true,
+    "equal_successful_optimizer_updates": true,
+    "successful_updates_per_arm": [
+      1280,
+      1280,
+      1280,
+      1280
+    ],
+    "partial_factor": "Independent half-space crops plus augmentation-derived visibility BCE weight 0.1.",
+    "consensus_factor": "Stopped-gradient rigid-length consensus; only accepted component pairs enter cross-consistency.",
+    "real_benchmark_coverage": "Control and the experimental arm selected on generated held-out views; not all four arms.",
+    "seed_replications": 1,
+    "statistical_significance_established": false
+  },
+  "allocator_resource_probes": {
+    "scope": "Isolated resource probes, not accuracy training or convergence evidence.",
+    "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth",
+    "checkpoint_sha256": "2ab1e8773c09ffea1648b7439d5d0bec6af9d987e72eb2be0043edd3b4918b7e",
+    "evaluated_checkpoint_modified": false,
+    "pairs": 1280,
+    "augmentation": true,
+    "gpu": "NVIDIA RTX A4500",
+    "torch_version": "2.2.0+cu121",
+    "input_voxel_size_m": 0.02,
+    "input_point_count_cap": null,
+    "results": {
+      "native": {
+        "allocator_setting": "backend:native",
+        "measurement": {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 269.0170992950443,
+          "pairs_per_second": 4.758061860581438,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 1.0622361706569792,
+            "self_consistency": 0.2116971239564009,
+            "cross_consistency": 0.07822242199908942,
+            "local_contrastive": 0.17959295426844618,
+            "estimated_pose_valid": 0.2265625,
+            "local_coverage": 0.999995983298868,
+            "cross_pseudo": 0.020589266687420605,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.524174477905035,
+            "pseudo_match_fraction": 0.1495407256647013,
+            "pseudo_match_confidence": 0.10738411364145577,
+            "self_view_loss": 1.103751110099256,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.06325507530709729,
+            "self_view_positive_cosine": 0.10009887140913634,
+            "self_view_overlap": 0.2531173884402961,
+            "local_multiple_candidates": 0.9993955158628524,
+            "self_marginal_residual": 0.01789843709266279
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 27185.078125,
+            "target_min": 2820,
+            "target_max": 87237,
+            "target_mean": 26766.13671875,
+            "points_per_second": 256703.21768008202,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 19004.99003322259,
+              "target_mean": 19055.475083056477
+            }
+          },
+          "peak_allocated_mib": 2024.984375,
+          "peak_reserved_mib": 5262.0
+        },
+        "supported": true,
+        "log": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/allocator_probe/native.log"
+      },
+      "expandable": {
+        "allocator_setting": "backend:native,expandable_segments:True",
+        "measurement": {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 269.5415040770313,
+          "pairs_per_second": 4.748804843183606,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 1.0580481374170632,
+            "self_consistency": 0.21121139170136302,
+            "cross_consistency": 0.07647535697324201,
+            "local_contrastive": 0.17773000196611974,
+            "estimated_pose_valid": 0.22109375,
+            "local_coverage": 0.999995983298868,
+            "cross_pseudo": 0.021032303096581016,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5186849121004343,
+            "pseudo_match_fraction": 0.15214377634983975,
+            "pseudo_match_confidence": 0.10841014940524474,
+            "self_view_loss": 1.103745249286294,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.06329830854665489,
+            "self_view_positive_cosine": 0.10021928123023827,
+            "self_view_overlap": 0.25055761095136403,
+            "local_multiple_candidates": 0.9993955158628524,
+            "self_marginal_residual": 0.017912380865891465
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 27185.078125,
+            "target_min": 2820,
+            "target_max": 87237,
+            "target_mean": 26766.13671875,
+            "points_per_second": 256203.79034563928,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 19004.99003322259,
+              "target_mean": 19055.475083056477
+            }
+          },
+          "peak_allocated_mib": 2007.7939453125,
+          "peak_reserved_mib": 2206.0
+        },
+        "supported": true,
+        "log": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/allocator_probe/expandable.log"
+      }
+    },
+    "timing_note": "One paired probe; includes all steps and cold process/model state. No statistical speedup claim.",
+    "reference": "https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf"
+  },
+  "dataset_audit": {
+    "pairs": 1280,
+    "real_pairs": 979,
+    "generated_pairs": 301,
+    "real_pairs_bitwise_identical_between_factors": true,
+    "all_real_2cm_cached_points_retained": true,
+    "real_source_mean": 29700.100102145047,
+    "real_target_mean": 29136.830439223697,
+    "source_crop_ratio_range": [
+      0.4538325186657356,
+      0.7958904889293642
+    ],
+    "target_crop_ratio_range": [
+      0.45016611295681064,
+      0.7999750202960095
+    ],
+    "mean_shared_fraction_of_smaller_view": 0.6878493654124761,
+    "maximum_generated_shared_pair_length_error_m": 0.011565717460326197,
+    "training_pair_file_sha256": "0cb347126cd3c950db4b6dde3c0520d591b0d080f6c1c0e0e33ac4c9d046f37f",
+    "real_annotations_read": false,
+    "annotation_files_contain_only_src_and_tgt": true
+  },
+  "warm_generated_partial_diagnostic": {
+    "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth",
+    "pairs": 16,
+    "seed": 23,
+    "scope": "Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy",
+    "real_annotations_used": false,
+    "augmentation_metadata_used_for_inference": false,
+    "full_benchmark": false,
+    "input_voxel_size_m": 0.02,
+    "input_point_count_cap": null,
+    "generated_partial_views": true,
+    "augmentation_seed": 23,
+    "pose_teacher": "least_squares",
+    "neighbor_backend": "auto",
+    "correspondence_sample_budget": 512,
+    "repeatability_radius_m": 0.1,
+    "mean_repeatability": 0.229248046875,
+    "mean_positive_cosine": 0.27484315261244774,
+    "mean_contrastive_loss": 5.911033101379871,
+    "estimated_pose_valid_fraction": 0.125,
+    "median_augmentation_pose_rmse_m": 0.6591710150241852,
+    "mean_points_per_cloud": 12193.8125,
+    "peak_allocated_mib": 217.06201171875,
+    "records": [
+      {
+        "cloud": "train/7-scenes-heads/cloud_bin_0.pth",
+        "input_points": 3332,
+        "loss": 7.075194358825684,
+        "repeatability": 0.107421875,
+        "positive_cosine": 0.10906579345464706,
+        "estimated_pose_valid": true,
+        "augmentation_pose_rmse_m": 0.40397003293037415,
+        "inference_seconds": 0.31653389404527843,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 380,
+            "used_correspondences": 380,
+            "inlier_ratio": 0.01315789483487606,
+            "pose_rmse_m": 0.3104933202266693,
+            "success": false
+          }
+        },
+        "target_points": 2999,
+        "shared_points": 2008
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_86.pth",
+        "input_points": 8777,
+        "loss": 6.820282936096191,
+        "repeatability": 0.107421875,
+        "positive_cosine": 0.19948415458202362,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.88885498046875,
+        "inference_seconds": 0.03609809302724898,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 780,
+            "used_correspondences": 780,
+            "inlier_ratio": 0.03333333507180214,
+            "pose_rmse_m": 0.676296591758728,
+            "success": false
+          }
+        },
+        "target_points": 8603,
+        "shared_points": 4374
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_115.pth",
+        "input_points": 10620,
+        "loss": 5.64192008972168,
+        "repeatability": 0.193359375,
+        "positive_cosine": 0.3056721091270447,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 1.0045734643936157,
+        "inference_seconds": 0.03523757599759847,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 620,
+            "used_correspondences": 620,
+            "inlier_ratio": 0.25806450843811035,
+            "pose_rmse_m": 0.044779904186725616,
+            "success": true
+          }
+        },
+        "target_points": 7487,
+        "shared_points": 7255
+      },
+      {
+        "cloud": "train/7-scenes-heads/cloud_bin_3.pth",
+        "input_points": 2821,
+        "loss": 1.7900527715682983,
+        "repeatability": 0.87109375,
+        "positive_cosine": 0.7675638794898987,
+        "estimated_pose_valid": true,
+        "augmentation_pose_rmse_m": 0.01858469285070896,
+        "inference_seconds": 0.029433761024847627,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 690,
+            "used_correspondences": 690,
+            "inlier_ratio": 0.8971014618873596,
+            "pose_rmse_m": 0.023836441338062286,
+            "success": true
+          }
+        },
+        "target_points": 3181,
+        "shared_points": 2792
+      },
+      {
+        "cloud": "train/sun3d-harvard_c11-hv_c11_2/cloud_bin_0.pth",
+        "input_points": 16791,
+        "loss": 5.691082954406738,
+        "repeatability": 0.123046875,
+        "positive_cosine": 0.26220250129699707,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.6436715126037598,
+        "inference_seconds": 0.042272412101738155,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 620,
+            "used_correspondences": 620,
+            "inlier_ratio": 0.10000000149011612,
+            "pose_rmse_m": 0.020673498511314392,
+            "success": true
+          }
+        },
+        "target_points": 15659,
+        "shared_points": 10199
+      },
+      {
+        "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_23.pth",
+        "input_points": 8297,
+        "loss": 7.021306037902832,
+        "repeatability": 0.087890625,
+        "positive_cosine": 0.14506855607032776,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.37129345536231995,
+        "inference_seconds": 0.03223677689675242,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 631,
+            "used_correspondences": 631,
+            "inlier_ratio": 0.0221870057284832,
+            "pose_rmse_m": 0.1456707864999771,
+            "success": false
+          }
+        },
+        "target_points": 5886,
+        "shared_points": 4275
+      },
+      {
+        "cloud": "train/7-scenes-heads/cloud_bin_10.pth",
+        "input_points": 4292,
+        "loss": 7.641725540161133,
+        "repeatability": 0.205078125,
+        "positive_cosine": 0.066268190741539,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.49444395303726196,
+        "inference_seconds": 0.02986919099930674,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 417,
+            "used_correspondences": 417,
+            "inlier_ratio": 0.03117506019771099,
+            "pose_rmse_m": 0.639548659324646,
+            "success": false
+          }
+        },
+        "target_points": 3453,
+        "shared_points": 1115
+      },
+      {
+        "cloud": "train/7-scenes-heads/cloud_bin_6.pth",
+        "input_points": 5771,
+        "loss": 4.771677017211914,
+        "repeatability": 0.337890625,
+        "positive_cosine": 0.39622989296913147,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.22262082993984222,
+        "inference_seconds": 0.03027163294609636,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 594,
+            "used_correspondences": 594,
+            "inlier_ratio": 0.25084173679351807,
+            "pose_rmse_m": 0.033735308796167374,
+            "success": true
+          }
+        },
+        "target_points": 4315,
+        "shared_points": 3640
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_85.pth",
+        "input_points": 11320,
+        "loss": 6.726681709289551,
+        "repeatability": 0.125,
+        "positive_cosine": 0.19850119948387146,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 1.3481758832931519,
+        "inference_seconds": 0.03409996803384274,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 832,
+            "used_correspondences": 832,
+            "inlier_ratio": 0.12019231170415878,
+            "pose_rmse_m": 0.03248411789536476,
+            "success": true
+          }
+        },
+        "target_points": 9498,
+        "shared_points": 7989
+      },
+      {
+        "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_0.pth",
+        "input_points": 35945,
+        "loss": 7.22081184387207,
+        "repeatability": 0.05078125,
+        "positive_cosine": 0.05597595125436783,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 1.509333848953247,
+        "inference_seconds": 0.056726287002675235,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 629,
+            "used_correspondences": 629,
+            "inlier_ratio": 0.01748807728290558,
+            "pose_rmse_m": 1.439447283744812,
+            "success": false
+          }
+        },
+        "target_points": 33728,
+        "shared_points": 6197
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_108.pth",
+        "input_points": 16777,
+        "loss": 3.2336583137512207,
+        "repeatability": 0.525390625,
+        "positive_cosine": 0.6085954904556274,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.229959636926651,
+        "inference_seconds": 0.038051782990805805,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 925,
+            "used_correspondences": 925,
+            "inlier_ratio": 0.4821621775627136,
+            "pose_rmse_m": 0.03961481526494026,
+            "success": true
+          }
+        },
+        "target_points": 12199,
+        "shared_points": 11197
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_110.pth",
+        "input_points": 31460,
+        "loss": 6.596574783325195,
+        "repeatability": 0.11328125,
+        "positive_cosine": 0.2481423169374466,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.9381746649742126,
+        "inference_seconds": 0.05191297305282205,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 634,
+            "used_correspondences": 634,
+            "inlier_ratio": 0.12302839010953903,
+            "pose_rmse_m": 0.045182883739471436,
+            "success": true
+          }
+        },
+        "target_points": 25838,
+        "shared_points": 14647
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_91.pth",
+        "input_points": 12485,
+        "loss": 6.928627014160156,
+        "repeatability": 0.08984375,
+        "positive_cosine": 0.18020068109035492,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.6816542148590088,
+        "inference_seconds": 0.039075542939826846,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 711,
+            "used_correspondences": 711,
+            "inlier_ratio": 0.05203938111662865,
+            "pose_rmse_m": 0.08487337082624435,
+            "success": true
+          }
+        },
+        "target_points": 18424,
+        "shared_points": 9099
+      },
+      {
+        "cloud": "train/7-scenes-heads/cloud_bin_29.pth",
+        "input_points": 5087,
+        "loss": 7.1232452392578125,
+        "repeatability": 0.103515625,
+        "positive_cosine": 0.14460639655590057,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.6746705174446106,
+        "inference_seconds": 0.030706579913385212,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 492,
+            "used_correspondences": 492,
+            "inlier_ratio": 0.024390242993831635,
+            "pose_rmse_m": 0.9210159778594971,
+            "success": false
+          }
+        },
+        "target_points": 7534,
+        "shared_points": 2257
+      },
+      {
+        "cloud": "train/analysis-by-synthesis-apt2-kitchen/cloud_bin_3.pth",
+        "input_points": 7602,
+        "loss": 3.749706506729126,
+        "repeatability": 0.48046875,
+        "positive_cosine": 0.5087555646896362,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 0.24408988654613495,
+        "inference_seconds": 0.032164085074327886,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 844,
+            "used_correspondences": 844,
+            "inlier_ratio": 0.4360189735889435,
+            "pose_rmse_m": 0.025222213938832283,
+            "success": true
+          }
+        },
+        "target_points": 8484,
+        "shared_points": 6223
+      },
+      {
+        "cloud": "train/bundlefusion-office0_3/cloud_bin_81.pth",
+        "input_points": 13724,
+        "loss": 6.54398250579834,
+        "repeatability": 0.146484375,
+        "positive_cosine": 0.20115776360034943,
+        "estimated_pose_valid": false,
+        "augmentation_pose_rmse_m": 1.3851759433746338,
+        "inference_seconds": 0.03687940095551312,
+        "matching": {
+          "conditional": {
+            "predicted_correspondences": 864,
+            "used_correspondences": 864,
+            "inlier_ratio": 0.0729166641831398,
+            "pose_rmse_m": 0.09972751885652542,
+            "success": true
+          }
+        },
+        "target_points": 13246,
+        "shared_points": 6757
+      }
+    ],
+    "matching": {
+      "conditional": {
+        "mean_inlier_ratio": 0.18338107643648982,
+        "mean_correspondences": 666.4375,
+        "pose_success_fraction": 0.625,
+        "median_pose_rmse_m": 0.0650281272828579
+      }
+    }
+  },
+  "arms": {
+    "control": {
+      "configuration": {
+        "misc": {
+          "exp_dir": "udpreg_unsupervised",
+          "mode": "train",
+          "gpu_mode": true,
+          "verbose": false,
+          "verbose_freq": 256,
+          "snapshot_freq": 0,
+          "pretrain": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth"
+        },
+        "model": {
+          "backbone": "spconv",
+          "sparse_channels": [
+            32,
+            64,
+            128,
+            256
+          ],
+          "sparse_decoder_channels": [
+            64,
+            64,
+            128
+          ],
+          "sparse_stem_kernel_size": 5,
+          "kpconv_query_chunk_size": 1024,
+          "checkpoint_kpconv": true,
+          "num_layers": 4,
+          "in_points_dim": 3,
+          "first_feats_dim": 128,
+          "final_feats_dim": 32,
+          "first_subsampling_dl": 0.02,
+          "in_feats_dim": 1,
+          "conv_radius": 2.5,
+          "deform_radius": 5.0,
+          "num_kernel_points": 15,
+          "KP_extent": 2.0,
+          "KP_influence": "linear",
+          "aggregation_mode": "sum",
+          "fixed_kernel_points": "center",
+          "use_batch_norm": true,
+          "batch_norm_momentum": 0.02,
+          "deformable": false,
+          "modulated": false,
+          "add_cross_score": true,
+          "condition_feature": true,
+          "n_clu": 128,
+          "gmm_knn_k": 8,
+          "gmm_candidate_window": 32,
+          "gmm_grid_size": 0.02,
+          "gmm_neighbor_backend": "auto",
+          "gmm_exact_max_centers": 256,
+          "gmm_distance_chunk_size": 2048,
+          "gmm_posterior": "local_rope",
+          "gmm_radius": 0.4,
+          "gmm_spatial_sigma": 0.2,
+          "gmm_rope_scale": 0.2,
+          "gmm_iterations": 10,
+          "voxel_size": 0.0375,
+          "training_regime": "unsupervised",
+          "cluster_hidden_dim": 128,
+          "posterior_temperature": 0.2,
+          "posterior_chunk_size": 1024
+        },
+        "overlap_attention_module": {
+          "attention_backend": "serialized",
+          "serialization_orders": [
+            "z",
+            "z-trans",
+            "hilbert",
+            "hilbert-trans"
+          ],
+          "serialization_depth": 16,
+          "attention_patch_size": 128,
+          "cross_attention_tokens": 256,
+          "rope_base": 10000.0,
+          "rope_scale": 0.16,
+          "checkpoint_attention": true,
+          "score_transfer_chunk_size": 256,
+          "gnn_feats_dim": 256,
+          "dgcnn_k": 10,
+          "num_head": 4,
+          "nets": [
+            "self",
+            "cross",
+            "self"
+          ],
+          "attention_shift_patches": true
+        },
+        "loss": {
+          "w_self_consistency": 1.0,
+          "w_cross_consistency": 1.0,
+          "w_local_contrastive": 1.0,
+          "w_cross_pseudo": 0.5,
+          "w_feature_variance": 0.1,
+          "w_feature_covariance": 0.01,
+          "w_self_view": 0.5,
+          "w_self_view_overlap": 0.0,
+          "pose_teacher": "least_squares",
+          "self_view_samples": 512,
+          "self_view_temperature": 0.1,
+          "self_view_exclusion_radius": 0.1,
+          "teacher_confidence_floor": 0.1,
+          "contrastive_exclusion_radius": 0.2,
+          "pseudo_min_pairs": 3,
+          "pseudo_min_confidence": 0.2,
+          "pseudo_min_certainty": 0.1,
+          "pseudo_min_baseline": 0.1,
+          "pseudo_geometry_absolute": 0.1,
+          "pseudo_geometry_relative": 0.1,
+          "pseudo_geometry_threshold": 0.5,
+          "feature_regularization_points": 2048,
+          "feature_std_floor": 0.5,
+          "self_transport_epsilon": 0.05,
+          "self_transport_prior": "overlap",
+          "cross_transport_epsilon": 0.05,
+          "contrastive_temperature": 0.1,
+          "transport_epsilon": 0.05,
+          "transport_iterations": 30,
+          "transport_bin_cost": 0.5,
+          "covariance_floor": 0.0001,
+          "component_match_threshold": 0.1,
+          "max_component_matches": 128,
+          "estimated_pose_radius": 0.3,
+          "overlap_floor": 0.05,
+          "overlap_prior_weight": 0.1,
+          "estimated_overlap_weight": 0.1,
+          "max_points": 256,
+          "overlap_radius": 0.0375
+        },
+        "optimiser": {
+          "checkpoint_interval_seconds": 300,
+          "amp": true,
+          "optimizer": "ADAMW",
+          "max_epoch": 4,
+          "lr": 0.0001,
+          "weight_decay": 1e-06,
+          "momentum": 0.8,
+          "scheduler": "StepLR",
+          "scheduler_gamma": 0.5,
+          "scheduler_freq": 1,
+          "iter_size": 1,
+          "lr_step_size": 70,
+          "max_train_seconds": 420
+        },
+        "dataset": {
+          "registration_method": "udp",
+          "registration_readout": "conditional",
+          "fine_confidence_threshold": 0.05,
+          "input_voxel_size": 0.02,
+          "input_voxel_method": "representative",
+          "max_input_points": 0,
+          "dataset": "indoor",
+          "benchmark": "3DMatch",
+          "root": "/data/disk1/data/3DMatch/voxel_002_ocf",
+          "pointcloud_suffix": ".npy",
+          "prevoxelized_input": true,
+          "batch_size": 1,
+          "num_workers": 4,
+          "augment_noise": 0.005,
+          "self_view_probability": 0.25,
+          "self_view_crop": false,
+          "self_view_crop_min": 0.45,
+          "self_view_crop_max": 0.8,
+          "self_view_translation": 0.5,
+          "train_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/train_pairs.pkl",
+          "val_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/val_pairs.pkl",
+          "registration_patch_size": 64,
+          "augmentation_seed": 20261127
+        },
+        "demo": {
+          "src_pcd": "assets/cloud_bin_21.pth",
+          "tgt_pcd": "assets/cloud_bin_34.pth",
+          "n_points": 1000
+        }
+      },
+      "configuration_sha256": "4fd76a44cd8556003463734adf4ef245f4b53c3b31cdf57ecedde4ce9f4ce244",
+      "metrics": [
+        {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 291.5730322430609,
+          "pairs_per_second": 4.389980754231645,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.6341743677854538,
+            "self_consistency": 0.19110055955825372,
+            "cross_consistency": 0.07861325133126229,
+            "local_contrastive": 0.1516210094676353,
+            "estimated_pose_valid": 0.2359375,
+            "local_coverage": 0.9999927620403468,
+            "cross_pseudo": 0.05309203325878116,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.438724334561266,
+            "pseudo_match_fraction": 0.3167439325770829,
+            "pseudo_match_confidence": 0.20798150165355764,
+            "self_view_loss": 0.36381257600151,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.1691558837890625,
+            "self_view_positive_cosine": 0.18965620005037637,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9992333977483213,
+            "self_marginal_residual": 0.01872705632340512
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 29863.3390625,
+            "target_min": 4966,
+            "target_max": 87237,
+            "target_mean": 29432.52578125,
+            "points_per_second": 260307.70546958328,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 30394.272425249168,
+              "target_mean": 30394.272425249168
+            }
+          },
+          "peak_allocated_mib": 2024.30322265625,
+          "peak_reserved_mib": 4050.0
+        },
+        {
+          "epoch": 4,
+          "phase": "val",
+          "pairs": 30,
+          "planned_pairs": 30,
+          "budget_exhausted": false,
+          "duration_seconds": 2.379075273987837,
+          "pairs_per_second": 12.609941487775462,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.3817682325839996,
+            "self_consistency": 0.2428105796376864,
+            "cross_consistency": 0.0,
+            "local_contrastive": 0.11886612810194493,
+            "estimated_pose_valid": 0.0,
+            "local_coverage": 0.9999999980131785,
+            "cross_pseudo": 0.029619822185486554,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5281614263852438,
+            "pseudo_match_fraction": 0.2281496200710535,
+            "pseudo_match_confidence": 0.14265093306700388,
+            "self_view_loss": 0.0,
+            "self_view_active": 0.0,
+            "self_view_repeatability": 0.0,
+            "self_view_positive_cosine": 0.0,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9998077770074209,
+            "self_marginal_residual": 0.016476628184318543
+          },
+          "input_points": {
+            "source_min": 1890,
+            "source_max": 68348,
+            "source_mean": 20672.3,
+            "target_min": 2932,
+            "target_max": 46502,
+            "target_mean": 20156.266666666666,
+            "points_per_second": 514845.83669640624,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 0,
+            "real_pairs": {
+              "pairs": 30,
+              "source_mean": 20672.3,
+              "target_mean": 20156.266666666666
+            },
+            "generated_views": {
+              "pairs": 0,
+              "source_mean": null,
+              "target_mean": null
+            }
+          },
+          "peak_allocated_mib": 428.3056640625,
+          "peak_reserved_mib": 4050.0
+        }
+      ],
+      "generated_partial_validation": {
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/output/checkpoints/model_latest.pth",
+        "pairs": 16,
+        "seed": 23,
+        "scope": "Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy",
+        "real_annotations_used": false,
+        "augmentation_metadata_used_for_inference": false,
+        "full_benchmark": false,
+        "input_voxel_size_m": 0.02,
+        "input_point_count_cap": null,
+        "generated_partial_views": true,
+        "augmentation_seed": 23,
+        "pose_teacher": "least_squares",
+        "neighbor_backend": "auto",
+        "correspondence_sample_budget": 512,
+        "repeatability_radius_m": 0.1,
+        "mean_repeatability": 0.227294921875,
+        "mean_positive_cosine": 0.2797736231004819,
+        "mean_contrastive_loss": 5.855457492172718,
+        "estimated_pose_valid_fraction": 0.1875,
+        "median_augmentation_pose_rmse_m": 0.5661152899265289,
+        "mean_points_per_cloud": 12193.8125,
+        "peak_allocated_mib": 217.06201171875,
+        "records": [
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_0.pth",
+            "input_points": 3332,
+            "loss": 7.143465042114258,
+            "repeatability": 0.107421875,
+            "positive_cosine": 0.1170322448015213,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.3363478183746338,
+            "inference_seconds": 0.30989254103042185,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 366,
+                "used_correspondences": 366,
+                "inlier_ratio": 0.04098360612988472,
+                "pose_rmse_m": 0.11136643588542938,
+                "success": false
+              }
+            },
+            "target_points": 2999,
+            "shared_points": 2008
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_86.pth",
+            "input_points": 8777,
+            "loss": 6.7797441482543945,
+            "repeatability": 0.095703125,
+            "positive_cosine": 0.22722041606903076,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5432099103927612,
+            "inference_seconds": 0.06037455692421645,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 892,
+                "used_correspondences": 892,
+                "inlier_ratio": 0.06726457923650742,
+                "pose_rmse_m": 0.6269357800483704,
+                "success": false
+              }
+            },
+            "target_points": 8603,
+            "shared_points": 4374
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_115.pth",
+            "input_points": 10620,
+            "loss": 5.4525346755981445,
+            "repeatability": 0.21484375,
+            "positive_cosine": 0.3302871286869049,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.8589654564857483,
+            "inference_seconds": 0.03556228592060506,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 618,
+                "used_correspondences": 618,
+                "inlier_ratio": 0.28478965163230896,
+                "pose_rmse_m": 0.005077793728560209,
+                "success": true
+              }
+            },
+            "target_points": 7487,
+            "shared_points": 7255
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_3.pth",
+            "input_points": 2821,
+            "loss": 1.6187878847122192,
+            "repeatability": 0.87890625,
+            "positive_cosine": 0.795366108417511,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.014691658318042755,
+            "inference_seconds": 0.030202114954590797,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 674,
+                "used_correspondences": 674,
+                "inlier_ratio": 0.9362017512321472,
+                "pose_rmse_m": 0.005583521444350481,
+                "success": true
+              }
+            },
+            "target_points": 3181,
+            "shared_points": 2792
+          },
+          {
+            "cloud": "train/sun3d-harvard_c11-hv_c11_2/cloud_bin_0.pth",
+            "input_points": 16791,
+            "loss": 5.2951765060424805,
+            "repeatability": 0.181640625,
+            "positive_cosine": 0.3051535189151764,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5890206694602966,
+            "inference_seconds": 0.04336650192271918,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 537,
+                "used_correspondences": 537,
+                "inlier_ratio": 0.13035382330417633,
+                "pose_rmse_m": 0.03224911540746689,
+                "success": true
+              }
+            },
+            "target_points": 15659,
+            "shared_points": 10199
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_23.pth",
+            "input_points": 8297,
+            "loss": 7.125263214111328,
+            "repeatability": 0.08203125,
+            "positive_cosine": 0.1353292018175125,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.3771496117115021,
+            "inference_seconds": 0.03290092805400491,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 752,
+                "used_correspondences": 752,
+                "inlier_ratio": 0.03856382891535759,
+                "pose_rmse_m": 0.12077101320028305,
+                "success": false
+              }
+            },
+            "target_points": 5886,
+            "shared_points": 4275
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_10.pth",
+            "input_points": 4292,
+            "loss": 7.120195388793945,
+            "repeatability": 0.181640625,
+            "positive_cosine": 0.13798494637012482,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5153570175170898,
+            "inference_seconds": 0.030482064001262188,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 354,
+                "used_correspondences": 354,
+                "inlier_ratio": 0.08192090690135956,
+                "pose_rmse_m": 0.6036922335624695,
+                "success": false
+              }
+            },
+            "target_points": 3453,
+            "shared_points": 1115
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_6.pth",
+            "input_points": 5771,
+            "loss": 4.575016975402832,
+            "repeatability": 0.369140625,
+            "positive_cosine": 0.4029001295566559,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.3037465214729309,
+            "inference_seconds": 0.031099090934731066,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 609,
+                "used_correspondences": 609,
+                "inlier_ratio": 0.2775041162967682,
+                "pose_rmse_m": 0.008238682523369789,
+                "success": true
+              }
+            },
+            "target_points": 4315,
+            "shared_points": 3640
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_85.pth",
+            "input_points": 11320,
+            "loss": 6.513106822967529,
+            "repeatability": 0.1171875,
+            "positive_cosine": 0.22290046513080597,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.3406082391738892,
+            "inference_seconds": 0.03588321292772889,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 912,
+                "used_correspondences": 912,
+                "inlier_ratio": 0.12719298899173737,
+                "pose_rmse_m": 0.04329071193933487,
+                "success": true
+              }
+            },
+            "target_points": 9498,
+            "shared_points": 7989
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_0.pth",
+            "input_points": 35945,
+            "loss": 7.384005546569824,
+            "repeatability": 0.01953125,
+            "positive_cosine": 0.0169683750718832,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.5706193447113037,
+            "inference_seconds": 0.05714300600811839,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 620,
+                "used_correspondences": 620,
+                "inlier_ratio": 0.012903225608170033,
+                "pose_rmse_m": 1.047224521636963,
+                "success": false
+              }
+            },
+            "target_points": 33728,
+            "shared_points": 6197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_108.pth",
+            "input_points": 16777,
+            "loss": 3.288773536682129,
+            "repeatability": 0.53125,
+            "positive_cosine": 0.5943223834037781,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.39418599009513855,
+            "inference_seconds": 0.0383651569718495,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 867,
+                "used_correspondences": 867,
+                "inlier_ratio": 0.544405996799469,
+                "pose_rmse_m": 0.029537461698055267,
+                "success": true
+              }
+            },
+            "target_points": 12199,
+            "shared_points": 11197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_110.pth",
+            "input_points": 31460,
+            "loss": 6.75193977355957,
+            "repeatability": 0.095703125,
+            "positive_cosine": 0.20943816006183624,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.6487600207328796,
+            "inference_seconds": 0.05259512295015156,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 617,
+                "used_correspondences": 617,
+                "inlier_ratio": 0.08914100378751755,
+                "pose_rmse_m": 0.059009090065956116,
+                "success": true
+              }
+            },
+            "target_points": 25838,
+            "shared_points": 14647
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_91.pth",
+            "input_points": 12485,
+            "loss": 7.155683517456055,
+            "repeatability": 0.056640625,
+            "positive_cosine": 0.11833570152521133,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.023392915725708,
+            "inference_seconds": 0.038915448007173836,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 727,
+                "used_correspondences": 727,
+                "inlier_ratio": 0.008253094740211964,
+                "pose_rmse_m": 0.41388535499572754,
+                "success": false
+              }
+            },
+            "target_points": 18424,
+            "shared_points": 9099
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_29.pth",
+            "input_points": 5087,
+            "loss": 7.25193452835083,
+            "repeatability": 0.12109375,
+            "positive_cosine": 0.10775420814752579,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.8014151453971863,
+            "inference_seconds": 0.030490073026157916,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 548,
+                "used_correspondences": 548,
+                "inlier_ratio": 0.03467153385281563,
+                "pose_rmse_m": 0.8885058760643005,
+                "success": false
+              }
+            },
+            "target_points": 7534,
+            "shared_points": 2257
+          },
+          {
+            "cloud": "train/analysis-by-synthesis-apt2-kitchen/cloud_bin_3.pth",
+            "input_points": 7602,
+            "loss": 4.099420547485352,
+            "repeatability": 0.41015625,
+            "positive_cosine": 0.49077659845352173,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.13919036090373993,
+            "inference_seconds": 0.03153386909980327,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 823,
+                "used_correspondences": 823,
+                "inlier_ratio": 0.456865131855011,
+                "pose_rmse_m": 0.01471229363232851,
+                "success": true
+              }
+            },
+            "target_points": 8484,
+            "shared_points": 6223
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_81.pth",
+            "input_points": 13724,
+            "loss": 6.132271766662598,
+            "repeatability": 0.173828125,
+            "positive_cosine": 0.26460838317871094,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.3811440467834473,
+            "inference_seconds": 0.03717770101502538,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 851,
+                "used_correspondences": 851,
+                "inlier_ratio": 0.06933020055294037,
+                "pose_rmse_m": 0.0940558910369873,
+                "success": true
+              }
+            },
+            "target_points": 13246,
+            "shared_points": 6757
+          }
+        ],
+        "matching": {
+          "conditional": {
+            "mean_inlier_ratio": 0.20002158998977393,
+            "mean_correspondences": 672.9375,
+            "pose_success_fraction": 0.5625,
+            "median_pose_rmse_m": 0.07653249055147171
+          }
+        }
+      },
+      "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/output/checkpoints/model_latest.pth",
+      "checkpoint_sha256": "bd88ebefd91b32bb8ef1607fe2aad1c3b7ddab8d9d232b06e3b22a0cf9d2a2c2",
+      "cumulative_successful_optimizer_updates": 8492
+    },
+    "partial": {
+      "configuration": {
+        "misc": {
+          "exp_dir": "udpreg_unsupervised",
+          "mode": "train",
+          "gpu_mode": true,
+          "verbose": false,
+          "verbose_freq": 256,
+          "snapshot_freq": 0,
+          "pretrain": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth"
+        },
+        "model": {
+          "backbone": "spconv",
+          "sparse_channels": [
+            32,
+            64,
+            128,
+            256
+          ],
+          "sparse_decoder_channels": [
+            64,
+            64,
+            128
+          ],
+          "sparse_stem_kernel_size": 5,
+          "kpconv_query_chunk_size": 1024,
+          "checkpoint_kpconv": true,
+          "num_layers": 4,
+          "in_points_dim": 3,
+          "first_feats_dim": 128,
+          "final_feats_dim": 32,
+          "first_subsampling_dl": 0.02,
+          "in_feats_dim": 1,
+          "conv_radius": 2.5,
+          "deform_radius": 5.0,
+          "num_kernel_points": 15,
+          "KP_extent": 2.0,
+          "KP_influence": "linear",
+          "aggregation_mode": "sum",
+          "fixed_kernel_points": "center",
+          "use_batch_norm": true,
+          "batch_norm_momentum": 0.02,
+          "deformable": false,
+          "modulated": false,
+          "add_cross_score": true,
+          "condition_feature": true,
+          "n_clu": 128,
+          "gmm_knn_k": 8,
+          "gmm_candidate_window": 32,
+          "gmm_grid_size": 0.02,
+          "gmm_neighbor_backend": "auto",
+          "gmm_exact_max_centers": 256,
+          "gmm_distance_chunk_size": 2048,
+          "gmm_posterior": "local_rope",
+          "gmm_radius": 0.4,
+          "gmm_spatial_sigma": 0.2,
+          "gmm_rope_scale": 0.2,
+          "gmm_iterations": 10,
+          "voxel_size": 0.0375,
+          "training_regime": "unsupervised",
+          "cluster_hidden_dim": 128,
+          "posterior_temperature": 0.2,
+          "posterior_chunk_size": 1024
+        },
+        "overlap_attention_module": {
+          "attention_backend": "serialized",
+          "serialization_orders": [
+            "z",
+            "z-trans",
+            "hilbert",
+            "hilbert-trans"
+          ],
+          "serialization_depth": 16,
+          "attention_patch_size": 128,
+          "cross_attention_tokens": 256,
+          "rope_base": 10000.0,
+          "rope_scale": 0.16,
+          "checkpoint_attention": true,
+          "score_transfer_chunk_size": 256,
+          "gnn_feats_dim": 256,
+          "dgcnn_k": 10,
+          "num_head": 4,
+          "nets": [
+            "self",
+            "cross",
+            "self"
+          ],
+          "attention_shift_patches": true
+        },
+        "loss": {
+          "w_self_consistency": 1.0,
+          "w_cross_consistency": 1.0,
+          "w_local_contrastive": 1.0,
+          "w_cross_pseudo": 0.5,
+          "w_feature_variance": 0.1,
+          "w_feature_covariance": 0.01,
+          "w_self_view": 0.5,
+          "w_self_view_overlap": 0.1,
+          "pose_teacher": "least_squares",
+          "self_view_samples": 512,
+          "self_view_temperature": 0.1,
+          "self_view_exclusion_radius": 0.1,
+          "teacher_confidence_floor": 0.1,
+          "contrastive_exclusion_radius": 0.2,
+          "pseudo_min_pairs": 3,
+          "pseudo_min_confidence": 0.2,
+          "pseudo_min_certainty": 0.1,
+          "pseudo_min_baseline": 0.1,
+          "pseudo_geometry_absolute": 0.1,
+          "pseudo_geometry_relative": 0.1,
+          "pseudo_geometry_threshold": 0.5,
+          "feature_regularization_points": 2048,
+          "feature_std_floor": 0.5,
+          "self_transport_epsilon": 0.05,
+          "self_transport_prior": "overlap",
+          "cross_transport_epsilon": 0.05,
+          "contrastive_temperature": 0.1,
+          "transport_epsilon": 0.05,
+          "transport_iterations": 30,
+          "transport_bin_cost": 0.5,
+          "covariance_floor": 0.0001,
+          "component_match_threshold": 0.1,
+          "max_component_matches": 128,
+          "estimated_pose_radius": 0.3,
+          "overlap_floor": 0.05,
+          "overlap_prior_weight": 0.1,
+          "estimated_overlap_weight": 0.1,
+          "max_points": 256,
+          "overlap_radius": 0.0375
+        },
+        "optimiser": {
+          "checkpoint_interval_seconds": 300,
+          "amp": true,
+          "optimizer": "ADAMW",
+          "max_epoch": 4,
+          "lr": 0.0001,
+          "weight_decay": 1e-06,
+          "momentum": 0.8,
+          "scheduler": "StepLR",
+          "scheduler_gamma": 0.5,
+          "scheduler_freq": 1,
+          "iter_size": 1,
+          "lr_step_size": 70,
+          "max_train_seconds": 420
+        },
+        "dataset": {
+          "registration_method": "udp",
+          "registration_readout": "conditional",
+          "fine_confidence_threshold": 0.05,
+          "input_voxel_size": 0.02,
+          "input_voxel_method": "representative",
+          "max_input_points": 0,
+          "dataset": "indoor",
+          "benchmark": "3DMatch",
+          "root": "/data/disk1/data/3DMatch/voxel_002_ocf",
+          "pointcloud_suffix": ".npy",
+          "prevoxelized_input": true,
+          "batch_size": 1,
+          "num_workers": 4,
+          "augment_noise": 0.005,
+          "self_view_probability": 0.25,
+          "self_view_crop": true,
+          "self_view_crop_min": 0.45,
+          "self_view_crop_max": 0.8,
+          "self_view_translation": 0.5,
+          "train_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/train_pairs.pkl",
+          "val_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/val_pairs.pkl",
+          "registration_patch_size": 64,
+          "augmentation_seed": 20261127
+        },
+        "demo": {
+          "src_pcd": "assets/cloud_bin_21.pth",
+          "tgt_pcd": "assets/cloud_bin_34.pth",
+          "n_points": 1000
+        }
+      },
+      "configuration_sha256": "988fcd21eed1436b8b866893789f1b7b8147ac2b78d99990067353608e444264",
+      "metrics": [
+        {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 248.204248672002,
+          "pairs_per_second": 5.157043067749819,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.9871714685577899,
+            "self_consistency": 0.21175684737972916,
+            "cross_consistency": 0.008406736818142236,
+            "local_contrastive": 0.17769418555253652,
+            "estimated_pose_valid": 0.01328125,
+            "local_coverage": 0.999995983298868,
+            "cross_pseudo": 0.020672242015280062,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5186565482057631,
+            "pseudo_match_fraction": 0.14979902530030814,
+            "pseudo_match_confidence": 0.1082937105151359,
+            "self_view_loss": 1.101209012977779,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.06373877892037853,
+            "self_view_positive_cosine": 0.10024746050185059,
+            "self_view_overlap": 0.23186507155187427,
+            "local_multiple_candidates": 0.9993955158628524,
+            "self_marginal_residual": 0.01751678119180724
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 27185.078125,
+            "target_min": 2820,
+            "target_max": 87237,
+            "target_mean": 26766.13671875,
+            "points_per_second": 278228.73850664205,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 19004.99003322259,
+              "target_mean": 19055.475083056477
+            }
+          },
+          "peak_allocated_mib": 2024.9833984375,
+          "peak_reserved_mib": 5264.0
+        },
+        {
+          "epoch": 4,
+          "phase": "val",
+          "pairs": 30,
+          "planned_pairs": 30,
+          "budget_exhausted": false,
+          "duration_seconds": 2.3629150990163907,
+          "pairs_per_second": 12.696181937509342,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.4414766371250153,
+            "self_consistency": 0.2562224825223287,
+            "cross_consistency": 0.02688200076421102,
+            "local_contrastive": 0.14322885759174825,
+            "estimated_pose_valid": 0.03333333333333333,
+            "local_coverage": 0.9999999980131785,
+            "cross_pseudo": 0.0185377093963325,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5874436239401499,
+            "pseudo_match_fraction": 0.16146952311197918,
+            "pseudo_match_confidence": 0.08655569478869438,
+            "self_view_loss": 0.0,
+            "self_view_active": 0.0,
+            "self_view_repeatability": 0.0,
+            "self_view_positive_cosine": 0.0,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9998077770074209,
+            "self_marginal_residual": 0.015737308220316968
+          },
+          "input_points": {
+            "source_min": 1890,
+            "source_max": 68348,
+            "source_mean": 20672.3,
+            "target_min": 2932,
+            "target_max": 46502,
+            "target_mean": 20156.266666666666,
+            "points_per_second": 518366.91064772935,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 0,
+            "real_pairs": {
+              "pairs": 30,
+              "source_mean": 20672.3,
+              "target_mean": 20156.266666666666
+            },
+            "generated_views": {
+              "pairs": 0,
+              "source_mean": null,
+              "target_mean": null
+            }
+          },
+          "peak_allocated_mib": 428.3056640625,
+          "peak_reserved_mib": 5264.0
+        }
+      ],
+      "generated_partial_validation": {
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/partial/output/checkpoints/model_latest.pth",
+        "pairs": 16,
+        "seed": 23,
+        "scope": "Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy",
+        "real_annotations_used": false,
+        "augmentation_metadata_used_for_inference": false,
+        "full_benchmark": false,
+        "input_voxel_size_m": 0.02,
+        "input_point_count_cap": null,
+        "generated_partial_views": true,
+        "augmentation_seed": 23,
+        "pose_teacher": "least_squares",
+        "neighbor_backend": "auto",
+        "correspondence_sample_budget": 512,
+        "repeatability_radius_m": 0.1,
+        "mean_repeatability": 0.2515869140625,
+        "mean_positive_cosine": 0.3526261639781296,
+        "mean_contrastive_loss": 5.225742965936661,
+        "estimated_pose_valid_fraction": 0.125,
+        "median_augmentation_pose_rmse_m": 0.5845445394515991,
+        "mean_points_per_cloud": 12193.8125,
+        "peak_allocated_mib": 217.0625,
+        "records": [
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_0.pth",
+            "input_points": 3332,
+            "loss": 5.679358005523682,
+            "repeatability": 0.16015625,
+            "positive_cosine": 0.24455790221691132,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.31345903873443604,
+            "inference_seconds": 0.32302170898765326,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 317,
+                "used_correspondences": 317,
+                "inlier_ratio": 0.04731861129403114,
+                "pose_rmse_m": 0.2211921364068985,
+                "success": false
+              }
+            },
+            "target_points": 2999,
+            "shared_points": 2008
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_86.pth",
+            "input_points": 8777,
+            "loss": 5.701935768127441,
+            "repeatability": 0.19921875,
+            "positive_cosine": 0.31458866596221924,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.8083559274673462,
+            "inference_seconds": 0.03558581997640431,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 909,
+                "used_correspondences": 909,
+                "inlier_ratio": 0.12761275470256805,
+                "pose_rmse_m": 0.16053341329097748,
+                "success": false
+              }
+            },
+            "target_points": 8603,
+            "shared_points": 4374
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_115.pth",
+            "input_points": 10620,
+            "loss": 4.802579879760742,
+            "repeatability": 0.27734375,
+            "positive_cosine": 0.4104907512664795,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.896643340587616,
+            "inference_seconds": 0.034612591029144824,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 808,
+                "used_correspondences": 808,
+                "inlier_ratio": 0.356435626745224,
+                "pose_rmse_m": 0.023476572707295418,
+                "success": true
+              }
+            },
+            "target_points": 7487,
+            "shared_points": 7255
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_3.pth",
+            "input_points": 2821,
+            "loss": 2.008362054824829,
+            "repeatability": 0.80078125,
+            "positive_cosine": 0.7506319880485535,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.011894945055246353,
+            "inference_seconds": 0.02924061706289649,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 636,
+                "used_correspondences": 636,
+                "inlier_ratio": 0.9166666269302368,
+                "pose_rmse_m": 0.00993923470377922,
+                "success": true
+              }
+            },
+            "target_points": 3181,
+            "shared_points": 2792
+          },
+          {
+            "cloud": "train/sun3d-harvard_c11-hv_c11_2/cloud_bin_0.pth",
+            "input_points": 16791,
+            "loss": 5.000580787658691,
+            "repeatability": 0.1640625,
+            "positive_cosine": 0.3721720278263092,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5761566162109375,
+            "inference_seconds": 0.04253338300623,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 691,
+                "used_correspondences": 691,
+                "inlier_ratio": 0.092619389295578,
+                "pose_rmse_m": 0.02639663591980934,
+                "success": true
+              }
+            },
+            "target_points": 15659,
+            "shared_points": 10199
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_23.pth",
+            "input_points": 8297,
+            "loss": 6.283173561096191,
+            "repeatability": 0.09765625,
+            "positive_cosine": 0.2306119054555893,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.42968621850013733,
+            "inference_seconds": 0.03309660404920578,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 757,
+                "used_correspondences": 757,
+                "inlier_ratio": 0.07529722899198532,
+                "pose_rmse_m": 0.14599040150642395,
+                "success": false
+              }
+            },
+            "target_points": 5886,
+            "shared_points": 4275
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_10.pth",
+            "input_points": 4292,
+            "loss": 7.232705116271973,
+            "repeatability": 0.169921875,
+            "positive_cosine": 0.14447705447673798,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.6429264545440674,
+            "inference_seconds": 0.03036298300139606,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 489,
+                "used_correspondences": 489,
+                "inlier_ratio": 0.06952965259552002,
+                "pose_rmse_m": 0.4510248899459839,
+                "success": false
+              }
+            },
+            "target_points": 3453,
+            "shared_points": 1115
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_6.pth",
+            "input_points": 5771,
+            "loss": 5.001901149749756,
+            "repeatability": 0.26171875,
+            "positive_cosine": 0.37191298604011536,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.2586669921875,
+            "inference_seconds": 0.031204511993564665,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 638,
+                "used_correspondences": 638,
+                "inlier_ratio": 0.21786832809448242,
+                "pose_rmse_m": 0.05153224617242813,
+                "success": true
+              }
+            },
+            "target_points": 4315,
+            "shared_points": 3640
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_85.pth",
+            "input_points": 11320,
+            "loss": 5.560232639312744,
+            "repeatability": 0.162109375,
+            "positive_cosine": 0.3285103738307953,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.27915656566619873,
+            "inference_seconds": 0.03586600604467094,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 1007,
+                "used_correspondences": 1000,
+                "inlier_ratio": 0.18700000643730164,
+                "pose_rmse_m": 0.04747232794761658,
+                "success": true
+              }
+            },
+            "target_points": 9498,
+            "shared_points": 7989
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_0.pth",
+            "input_points": 35945,
+            "loss": 6.979928970336914,
+            "repeatability": 0.103515625,
+            "positive_cosine": 0.10415174812078476,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.596760869026184,
+            "inference_seconds": 0.05965061008464545,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 656,
+                "used_correspondences": 656,
+                "inlier_ratio": 0.010670730844140053,
+                "pose_rmse_m": 2.6688969135284424,
+                "success": false
+              }
+            },
+            "target_points": 33728,
+            "shared_points": 6197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_108.pth",
+            "input_points": 16777,
+            "loss": 3.1165099143981934,
+            "repeatability": 0.509765625,
+            "positive_cosine": 0.6137444376945496,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.2827475368976593,
+            "inference_seconds": 0.0395189750706777,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 939,
+                "used_correspondences": 939,
+                "inlier_ratio": 0.4728434383869171,
+                "pose_rmse_m": 0.03854596987366676,
+                "success": true
+              }
+            },
+            "target_points": 12199,
+            "shared_points": 11197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_110.pth",
+            "input_points": 31460,
+            "loss": 5.004308223724365,
+            "repeatability": 0.212890625,
+            "positive_cosine": 0.42699524760246277,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.7121060490608215,
+            "inference_seconds": 0.053791499929502606,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 847,
+                "used_correspondences": 847,
+                "inlier_ratio": 0.09090908616781235,
+                "pose_rmse_m": 0.06051107868552208,
+                "success": true
+              }
+            },
+            "target_points": 25838,
+            "shared_points": 14647
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_91.pth",
+            "input_points": 12485,
+            "loss": 5.667536735534668,
+            "repeatability": 0.134765625,
+            "positive_cosine": 0.2865261137485504,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5929324626922607,
+            "inference_seconds": 0.03974718798417598,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 886,
+                "used_correspondences": 886,
+                "inlier_ratio": 0.05304740369319916,
+                "pose_rmse_m": 0.04346770793199539,
+                "success": true
+              }
+            },
+            "target_points": 18424,
+            "shared_points": 9099
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_29.pth",
+            "input_points": 5087,
+            "loss": 6.770777225494385,
+            "repeatability": 0.11328125,
+            "positive_cosine": 0.1657254993915558,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.7576249837875366,
+            "inference_seconds": 0.031087401090189815,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 645,
+                "used_correspondences": 645,
+                "inlier_ratio": 0.023255813866853714,
+                "pose_rmse_m": 0.8883132934570312,
+                "success": false
+              }
+            },
+            "target_points": 7534,
+            "shared_points": 2257
+          },
+          {
+            "cloud": "train/analysis-by-synthesis-apt2-kitchen/cloud_bin_3.pth",
+            "input_points": 7602,
+            "loss": 3.5375349521636963,
+            "repeatability": 0.482421875,
+            "positive_cosine": 0.5361196398735046,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.18096458911895752,
+            "inference_seconds": 0.03170216898433864,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 925,
+                "used_correspondences": 925,
+                "inlier_ratio": 0.42702704668045044,
+                "pose_rmse_m": 0.019382085651159286,
+                "success": true
+              }
+            },
+            "target_points": 8484,
+            "shared_points": 6223
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_81.pth",
+            "input_points": 13724,
+            "loss": 5.264462471008301,
+            "repeatability": 0.17578125,
+            "positive_cosine": 0.34080228209495544,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 0.5989413857460022,
+            "inference_seconds": 0.03679463604930788,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 1065,
+                "used_correspondences": 1000,
+                "inlier_ratio": 0.16900001466274261,
+                "pose_rmse_m": 0.05038817971944809,
+                "success": true
+              }
+            },
+            "target_points": 13246,
+            "shared_points": 6757
+          }
+        ],
+        "matching": {
+          "conditional": {
+            "mean_inlier_ratio": 0.20856885996181518,
+            "mean_correspondences": 758.9375,
+            "pose_success_fraction": 0.625,
+            "median_pose_rmse_m": 0.05096021294593811
+          }
+        }
+      },
+      "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/partial/output/checkpoints/model_latest.pth",
+      "checkpoint_sha256": "ec470a232b2d9819f7e9cb30ee9c23ecc0c18004b853672b91d7f496c991f200",
+      "cumulative_successful_optimizer_updates": 8492
+    },
+    "consensus": {
+      "configuration": {
+        "misc": {
+          "exp_dir": "udpreg_unsupervised",
+          "mode": "train",
+          "gpu_mode": true,
+          "verbose": false,
+          "verbose_freq": 256,
+          "snapshot_freq": 0,
+          "pretrain": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth"
+        },
+        "model": {
+          "backbone": "spconv",
+          "sparse_channels": [
+            32,
+            64,
+            128,
+            256
+          ],
+          "sparse_decoder_channels": [
+            64,
+            64,
+            128
+          ],
+          "sparse_stem_kernel_size": 5,
+          "kpconv_query_chunk_size": 1024,
+          "checkpoint_kpconv": true,
+          "num_layers": 4,
+          "in_points_dim": 3,
+          "first_feats_dim": 128,
+          "final_feats_dim": 32,
+          "first_subsampling_dl": 0.02,
+          "in_feats_dim": 1,
+          "conv_radius": 2.5,
+          "deform_radius": 5.0,
+          "num_kernel_points": 15,
+          "KP_extent": 2.0,
+          "KP_influence": "linear",
+          "aggregation_mode": "sum",
+          "fixed_kernel_points": "center",
+          "use_batch_norm": true,
+          "batch_norm_momentum": 0.02,
+          "deformable": false,
+          "modulated": false,
+          "add_cross_score": true,
+          "condition_feature": true,
+          "n_clu": 128,
+          "gmm_knn_k": 8,
+          "gmm_candidate_window": 32,
+          "gmm_grid_size": 0.02,
+          "gmm_neighbor_backend": "auto",
+          "gmm_exact_max_centers": 256,
+          "gmm_distance_chunk_size": 2048,
+          "gmm_posterior": "local_rope",
+          "gmm_radius": 0.4,
+          "gmm_spatial_sigma": 0.2,
+          "gmm_rope_scale": 0.2,
+          "gmm_iterations": 10,
+          "voxel_size": 0.0375,
+          "training_regime": "unsupervised",
+          "cluster_hidden_dim": 128,
+          "posterior_temperature": 0.2,
+          "posterior_chunk_size": 1024
+        },
+        "overlap_attention_module": {
+          "attention_backend": "serialized",
+          "serialization_orders": [
+            "z",
+            "z-trans",
+            "hilbert",
+            "hilbert-trans"
+          ],
+          "serialization_depth": 16,
+          "attention_patch_size": 128,
+          "cross_attention_tokens": 256,
+          "rope_base": 10000.0,
+          "rope_scale": 0.16,
+          "checkpoint_attention": true,
+          "score_transfer_chunk_size": 256,
+          "gnn_feats_dim": 256,
+          "dgcnn_k": 10,
+          "num_head": 4,
+          "nets": [
+            "self",
+            "cross",
+            "self"
+          ],
+          "attention_shift_patches": true
+        },
+        "loss": {
+          "w_self_consistency": 1.0,
+          "w_cross_consistency": 1.0,
+          "w_local_contrastive": 1.0,
+          "w_cross_pseudo": 0.5,
+          "w_feature_variance": 0.1,
+          "w_feature_covariance": 0.01,
+          "w_self_view": 0.5,
+          "w_self_view_overlap": 0.0,
+          "pose_teacher": "consensus",
+          "self_view_samples": 512,
+          "self_view_temperature": 0.1,
+          "self_view_exclusion_radius": 0.1,
+          "teacher_confidence_floor": 0.1,
+          "contrastive_exclusion_radius": 0.2,
+          "pseudo_min_pairs": 3,
+          "pseudo_min_confidence": 0.2,
+          "pseudo_min_certainty": 0.1,
+          "pseudo_min_baseline": 0.1,
+          "pseudo_geometry_absolute": 0.1,
+          "pseudo_geometry_relative": 0.1,
+          "pseudo_geometry_threshold": 0.5,
+          "feature_regularization_points": 2048,
+          "feature_std_floor": 0.5,
+          "self_transport_epsilon": 0.05,
+          "self_transport_prior": "overlap",
+          "cross_transport_epsilon": 0.05,
+          "contrastive_temperature": 0.1,
+          "transport_epsilon": 0.05,
+          "transport_iterations": 30,
+          "transport_bin_cost": 0.5,
+          "covariance_floor": 0.0001,
+          "component_match_threshold": 0.1,
+          "max_component_matches": 128,
+          "estimated_pose_radius": 0.3,
+          "overlap_floor": 0.05,
+          "overlap_prior_weight": 0.1,
+          "estimated_overlap_weight": 0.1,
+          "max_points": 256,
+          "overlap_radius": 0.0375
+        },
+        "optimiser": {
+          "checkpoint_interval_seconds": 300,
+          "amp": true,
+          "optimizer": "ADAMW",
+          "max_epoch": 4,
+          "lr": 0.0001,
+          "weight_decay": 1e-06,
+          "momentum": 0.8,
+          "scheduler": "StepLR",
+          "scheduler_gamma": 0.5,
+          "scheduler_freq": 1,
+          "iter_size": 1,
+          "lr_step_size": 70,
+          "max_train_seconds": 420
+        },
+        "dataset": {
+          "registration_method": "udp",
+          "registration_readout": "conditional",
+          "fine_confidence_threshold": 0.05,
+          "input_voxel_size": 0.02,
+          "input_voxel_method": "representative",
+          "max_input_points": 0,
+          "dataset": "indoor",
+          "benchmark": "3DMatch",
+          "root": "/data/disk1/data/3DMatch/voxel_002_ocf",
+          "pointcloud_suffix": ".npy",
+          "prevoxelized_input": true,
+          "batch_size": 1,
+          "num_workers": 4,
+          "augment_noise": 0.005,
+          "self_view_probability": 0.25,
+          "self_view_crop": false,
+          "self_view_crop_min": 0.45,
+          "self_view_crop_max": 0.8,
+          "self_view_translation": 0.5,
+          "train_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/train_pairs.pkl",
+          "val_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/val_pairs.pkl",
+          "registration_patch_size": 64,
+          "augmentation_seed": 20261127
+        },
+        "demo": {
+          "src_pcd": "assets/cloud_bin_21.pth",
+          "tgt_pcd": "assets/cloud_bin_34.pth",
+          "n_points": 1000
+        }
+      },
+      "configuration_sha256": "6889adc7e93e62491c732ef44931e3deb69ec498ea0e02e4b4a2d7d62d1bb621",
+      "metrics": [
+        {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 303.345658375998,
+          "pairs_per_second": 4.219608768599666,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.6601413341937586,
+            "self_consistency": 0.19091243742150255,
+            "cross_consistency": 0.10203375186538324,
+            "local_contrastive": 0.15249200570397078,
+            "estimated_pose_valid": 0.334375,
+            "local_coverage": 0.9999927620403468,
+            "cross_pseudo": 0.052959829398787406,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.4412752515869215,
+            "pseudo_match_fraction": 0.3150092684460105,
+            "pseudo_match_confidence": 0.20675704012974166,
+            "self_view_loss": 0.3676209439523518,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.16851043701171875,
+            "self_view_positive_cosine": 0.1892205350333825,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9992333977483213,
+            "self_marginal_residual": 0.01886724161595339
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 29863.3390625,
+            "target_min": 4966,
+            "target_max": 87237,
+            "target_mean": 29432.52578125,
+            "points_per_second": 250205.35123638817,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 30394.272425249168,
+              "target_mean": 30394.272425249168
+            }
+          },
+          "peak_allocated_mib": 2024.29052734375,
+          "peak_reserved_mib": 4050.0
+        },
+        {
+          "epoch": 4,
+          "phase": "val",
+          "pairs": 30,
+          "planned_pairs": 30,
+          "budget_exhausted": false,
+          "duration_seconds": 2.5135978700127453,
+          "pairs_per_second": 11.935083315394392,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.5880529721577962,
+            "self_consistency": 0.24119451244672138,
+            "cross_consistency": 0.20773152808348339,
+            "local_contrastive": 0.12042165336509546,
+            "estimated_pose_valid": 0.3333333333333333,
+            "local_coverage": 0.9999999980131785,
+            "cross_pseudo": 0.026825355117519697,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5292615125576655,
+            "pseudo_match_fraction": 0.2138731977591912,
+            "pseudo_match_confidence": 0.1413100170592467,
+            "self_view_loss": 0.0,
+            "self_view_active": 0.0,
+            "self_view_repeatability": 0.0,
+            "self_view_positive_cosine": 0.0,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9998077770074209,
+            "self_marginal_residual": 0.016465863461295763
+          },
+          "input_points": {
+            "source_min": 1890,
+            "source_max": 68348,
+            "source_mean": 20672.3,
+            "target_min": 2932,
+            "target_max": 46502,
+            "target_mean": 20156.266666666666,
+            "points_per_second": 487292.344814801,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 0,
+            "real_pairs": {
+              "pairs": 30,
+              "source_mean": 20672.3,
+              "target_mean": 20156.266666666666
+            },
+            "generated_views": {
+              "pairs": 0,
+              "source_mean": null,
+              "target_mean": null
+            }
+          },
+          "peak_allocated_mib": 428.3056640625,
+          "peak_reserved_mib": 4050.0
+        }
+      ],
+      "generated_partial_validation": {
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/consensus/output/checkpoints/model_latest.pth",
+        "pairs": 16,
+        "seed": 23,
+        "scope": "Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy",
+        "real_annotations_used": false,
+        "augmentation_metadata_used_for_inference": false,
+        "full_benchmark": false,
+        "input_voxel_size_m": 0.02,
+        "input_point_count_cap": null,
+        "generated_partial_views": true,
+        "augmentation_seed": 23,
+        "pose_teacher": "consensus",
+        "neighbor_backend": "auto",
+        "correspondence_sample_budget": 512,
+        "repeatability_radius_m": 0.1,
+        "mean_repeatability": 0.2325439453125,
+        "mean_positive_cosine": 0.2920053646666929,
+        "mean_contrastive_loss": 5.785428881645203,
+        "estimated_pose_valid_fraction": 0.625,
+        "median_augmentation_pose_rmse_m": 0.7841590642929077,
+        "mean_points_per_cloud": 12193.8125,
+        "peak_allocated_mib": 217.0625,
+        "records": [
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_0.pth",
+            "input_points": 3332,
+            "loss": 6.966890335083008,
+            "repeatability": 0.087890625,
+            "positive_cosine": 0.14135055243968964,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.30230507254600525,
+            "inference_seconds": 0.32271601899992675,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 349,
+                "used_correspondences": 349,
+                "inlier_ratio": 0.014326647855341434,
+                "pose_rmse_m": 0.3062213957309723,
+                "success": false
+              }
+            },
+            "target_points": 2999,
+            "shared_points": 2008
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_86.pth",
+            "input_points": 8777,
+            "loss": 6.475689888000488,
+            "repeatability": 0.115234375,
+            "positive_cosine": 0.27372610569000244,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.8405954837799072,
+            "inference_seconds": 0.03760344593320042,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 901,
+                "used_correspondences": 901,
+                "inlier_ratio": 0.06548280268907547,
+                "pose_rmse_m": 0.08493997901678085,
+                "success": true
+              }
+            },
+            "target_points": 8603,
+            "shared_points": 4374
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_115.pth",
+            "input_points": 10620,
+            "loss": 5.394175052642822,
+            "repeatability": 0.2265625,
+            "positive_cosine": 0.3479745388031006,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.06445654481649399,
+            "inference_seconds": 0.03696151403710246,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 743,
+                "used_correspondences": 743,
+                "inlier_ratio": 0.2557200491428375,
+                "pose_rmse_m": 0.022823194041848183,
+                "success": true
+              }
+            },
+            "target_points": 7487,
+            "shared_points": 7255
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_3.pth",
+            "input_points": 2821,
+            "loss": 1.6867761611938477,
+            "repeatability": 0.865234375,
+            "positive_cosine": 0.7877514958381653,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.009481283836066723,
+            "inference_seconds": 0.031329305027611554,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 653,
+                "used_correspondences": 653,
+                "inlier_ratio": 0.9280245304107666,
+                "pose_rmse_m": 0.03290880471467972,
+                "success": true
+              }
+            },
+            "target_points": 3181,
+            "shared_points": 2792
+          },
+          {
+            "cloud": "train/sun3d-harvard_c11-hv_c11_2/cloud_bin_0.pth",
+            "input_points": 16791,
+            "loss": 5.591413497924805,
+            "repeatability": 0.146484375,
+            "positive_cosine": 0.2721501886844635,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.01139235496521,
+            "inference_seconds": 0.043825582950375974,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 579,
+                "used_correspondences": 579,
+                "inlier_ratio": 0.12780655920505524,
+                "pose_rmse_m": 0.042510028928518295,
+                "success": true
+              }
+            },
+            "target_points": 15659,
+            "shared_points": 10199
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_23.pth",
+            "input_points": 8297,
+            "loss": 7.0759758949279785,
+            "repeatability": 0.103515625,
+            "positive_cosine": 0.13961271941661835,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.4379967153072357,
+            "inference_seconds": 0.03469090303406119,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 685,
+                "used_correspondences": 685,
+                "inlier_ratio": 0.042335763573646545,
+                "pose_rmse_m": 0.2298024296760559,
+                "success": false
+              }
+            },
+            "target_points": 5886,
+            "shared_points": 4275
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_10.pth",
+            "input_points": 4292,
+            "loss": 7.407144546508789,
+            "repeatability": 0.185546875,
+            "positive_cosine": 0.10836943238973618,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.8867254853248596,
+            "inference_seconds": 0.031136841047555208,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 340,
+                "used_correspondences": 340,
+                "inlier_ratio": 0.05882352963089943,
+                "pose_rmse_m": 0.578157901763916,
+                "success": false
+              }
+            },
+            "target_points": 3453,
+            "shared_points": 1115
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_6.pth",
+            "input_points": 5771,
+            "loss": 4.503616809844971,
+            "repeatability": 0.38671875,
+            "positive_cosine": 0.41735440492630005,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.062439098954200745,
+            "inference_seconds": 0.03192280500661582,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 596,
+                "used_correspondences": 596,
+                "inlier_ratio": 0.3875838816165924,
+                "pose_rmse_m": 0.037238992750644684,
+                "success": true
+              }
+            },
+            "target_points": 4315,
+            "shared_points": 3640
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_85.pth",
+            "input_points": 11320,
+            "loss": 6.236713409423828,
+            "repeatability": 0.12890625,
+            "positive_cosine": 0.2521115839481354,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 2.7342870235443115,
+            "inference_seconds": 0.03569958603475243,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 966,
+                "used_correspondences": 966,
+                "inlier_ratio": 0.11283644288778305,
+                "pose_rmse_m": 0.040151163935661316,
+                "success": true
+              }
+            },
+            "target_points": 9498,
+            "shared_points": 7989
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_0.pth",
+            "input_points": 35945,
+            "loss": 7.3967509269714355,
+            "repeatability": 0.013671875,
+            "positive_cosine": 0.03112097643315792,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 2.3334603309631348,
+            "inference_seconds": 0.058635227964259684,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 559,
+                "used_correspondences": 559,
+                "inlier_ratio": 0.012522361241281033,
+                "pose_rmse_m": 1.4513556957244873,
+                "success": false
+              }
+            },
+            "target_points": 33728,
+            "shared_points": 6197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_108.pth",
+            "input_points": 16777,
+            "loss": 3.3261961936950684,
+            "repeatability": 0.53125,
+            "positive_cosine": 0.5881463289260864,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.04151754081249237,
+            "inference_seconds": 0.04001230304129422,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 889,
+                "used_correspondences": 889,
+                "inlier_ratio": 0.48931384086608887,
+                "pose_rmse_m": 0.015112357214093208,
+                "success": true
+              }
+            },
+            "target_points": 12199,
+            "shared_points": 11197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_110.pth",
+            "input_points": 31460,
+            "loss": 6.557626724243164,
+            "repeatability": 0.1015625,
+            "positive_cosine": 0.2418202906847,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 6.395571231842041,
+            "inference_seconds": 0.05359500995837152,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 631,
+                "used_correspondences": 631,
+                "inlier_ratio": 0.1188589558005333,
+                "pose_rmse_m": 0.05125011131167412,
+                "success": true
+              }
+            },
+            "target_points": 25838,
+            "shared_points": 14647
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_91.pth",
+            "input_points": 12485,
+            "loss": 6.841992378234863,
+            "repeatability": 0.076171875,
+            "positive_cosine": 0.15411747992038727,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.072718381881714,
+            "inference_seconds": 0.040305439033545554,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 764,
+                "used_correspondences": 764,
+                "inlier_ratio": 0.02486911043524742,
+                "pose_rmse_m": 0.4718545377254486,
+                "success": false
+              }
+            },
+            "target_points": 18424,
+            "shared_points": 9099
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_29.pth",
+            "input_points": 5087,
+            "loss": 7.038723468780518,
+            "repeatability": 0.1171875,
+            "positive_cosine": 0.14557257294654846,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.7277226448059082,
+            "inference_seconds": 0.032252212055027485,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 583,
+                "used_correspondences": 583,
+                "inlier_ratio": 0.03773584961891174,
+                "pose_rmse_m": 0.20496977865695953,
+                "success": false
+              }
+            },
+            "target_points": 7534,
+            "shared_points": 2257
+          },
+          {
+            "cloud": "train/analysis-by-synthesis-apt2-kitchen/cloud_bin_3.pth",
+            "input_points": 7602,
+            "loss": 3.859457492828369,
+            "repeatability": 0.46875,
+            "positive_cosine": 0.5184120535850525,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.03192305937409401,
+            "inference_seconds": 0.03344407898839563,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 891,
+                "used_correspondences": 891,
+                "inlier_ratio": 0.4837261736392975,
+                "pose_rmse_m": 0.025795359164476395,
+                "success": true
+              }
+            },
+            "target_points": 8484,
+            "shared_points": 6223
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_81.pth",
+            "input_points": 13724,
+            "loss": 6.207719326019287,
+            "repeatability": 0.166015625,
+            "positive_cosine": 0.2524951100349426,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.4110183715820312,
+            "inference_seconds": 0.03803779499139637,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 901,
+                "used_correspondences": 901,
+                "inlier_ratio": 0.0699223130941391,
+                "pose_rmse_m": 0.06826584786176682,
+                "success": true
+              }
+            },
+            "target_points": 13246,
+            "shared_points": 6757
+          }
+        ],
+        "matching": {
+          "conditional": {
+            "mean_inlier_ratio": 0.20186805073171854,
+            "mean_correspondences": 689.375,
+            "pose_success_fraction": 0.625,
+            "median_pose_rmse_m": 0.05975797958672047
+          }
+        }
+      },
+      "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/consensus/output/checkpoints/model_latest.pth",
+      "checkpoint_sha256": "99a6ce08079c342c4f1f914e01ea7e96ffeb91619daed10803cf18c0645a0bd1",
+      "cumulative_successful_optimizer_updates": 8492
+    },
+    "combined": {
+      "configuration": {
+        "misc": {
+          "exp_dir": "udpreg_unsupervised",
+          "mode": "train",
+          "gpu_mode": true,
+          "verbose": false,
+          "verbose_freq": 256,
+          "snapshot_freq": 0,
+          "pretrain": "/data/disk1/data/udpreg-runs/autonomous_design_20261125/conditional_pilot/output/checkpoints/model_latest.pth"
+        },
+        "model": {
+          "backbone": "spconv",
+          "sparse_channels": [
+            32,
+            64,
+            128,
+            256
+          ],
+          "sparse_decoder_channels": [
+            64,
+            64,
+            128
+          ],
+          "sparse_stem_kernel_size": 5,
+          "kpconv_query_chunk_size": 1024,
+          "checkpoint_kpconv": true,
+          "num_layers": 4,
+          "in_points_dim": 3,
+          "first_feats_dim": 128,
+          "final_feats_dim": 32,
+          "first_subsampling_dl": 0.02,
+          "in_feats_dim": 1,
+          "conv_radius": 2.5,
+          "deform_radius": 5.0,
+          "num_kernel_points": 15,
+          "KP_extent": 2.0,
+          "KP_influence": "linear",
+          "aggregation_mode": "sum",
+          "fixed_kernel_points": "center",
+          "use_batch_norm": true,
+          "batch_norm_momentum": 0.02,
+          "deformable": false,
+          "modulated": false,
+          "add_cross_score": true,
+          "condition_feature": true,
+          "n_clu": 128,
+          "gmm_knn_k": 8,
+          "gmm_candidate_window": 32,
+          "gmm_grid_size": 0.02,
+          "gmm_neighbor_backend": "auto",
+          "gmm_exact_max_centers": 256,
+          "gmm_distance_chunk_size": 2048,
+          "gmm_posterior": "local_rope",
+          "gmm_radius": 0.4,
+          "gmm_spatial_sigma": 0.2,
+          "gmm_rope_scale": 0.2,
+          "gmm_iterations": 10,
+          "voxel_size": 0.0375,
+          "training_regime": "unsupervised",
+          "cluster_hidden_dim": 128,
+          "posterior_temperature": 0.2,
+          "posterior_chunk_size": 1024
+        },
+        "overlap_attention_module": {
+          "attention_backend": "serialized",
+          "serialization_orders": [
+            "z",
+            "z-trans",
+            "hilbert",
+            "hilbert-trans"
+          ],
+          "serialization_depth": 16,
+          "attention_patch_size": 128,
+          "cross_attention_tokens": 256,
+          "rope_base": 10000.0,
+          "rope_scale": 0.16,
+          "checkpoint_attention": true,
+          "score_transfer_chunk_size": 256,
+          "gnn_feats_dim": 256,
+          "dgcnn_k": 10,
+          "num_head": 4,
+          "nets": [
+            "self",
+            "cross",
+            "self"
+          ],
+          "attention_shift_patches": true
+        },
+        "loss": {
+          "w_self_consistency": 1.0,
+          "w_cross_consistency": 1.0,
+          "w_local_contrastive": 1.0,
+          "w_cross_pseudo": 0.5,
+          "w_feature_variance": 0.1,
+          "w_feature_covariance": 0.01,
+          "w_self_view": 0.5,
+          "w_self_view_overlap": 0.1,
+          "pose_teacher": "consensus",
+          "self_view_samples": 512,
+          "self_view_temperature": 0.1,
+          "self_view_exclusion_radius": 0.1,
+          "teacher_confidence_floor": 0.1,
+          "contrastive_exclusion_radius": 0.2,
+          "pseudo_min_pairs": 3,
+          "pseudo_min_confidence": 0.2,
+          "pseudo_min_certainty": 0.1,
+          "pseudo_min_baseline": 0.1,
+          "pseudo_geometry_absolute": 0.1,
+          "pseudo_geometry_relative": 0.1,
+          "pseudo_geometry_threshold": 0.5,
+          "feature_regularization_points": 2048,
+          "feature_std_floor": 0.5,
+          "self_transport_epsilon": 0.05,
+          "self_transport_prior": "overlap",
+          "cross_transport_epsilon": 0.05,
+          "contrastive_temperature": 0.1,
+          "transport_epsilon": 0.05,
+          "transport_iterations": 30,
+          "transport_bin_cost": 0.5,
+          "covariance_floor": 0.0001,
+          "component_match_threshold": 0.1,
+          "max_component_matches": 128,
+          "estimated_pose_radius": 0.3,
+          "overlap_floor": 0.05,
+          "overlap_prior_weight": 0.1,
+          "estimated_overlap_weight": 0.1,
+          "max_points": 256,
+          "overlap_radius": 0.0375
+        },
+        "optimiser": {
+          "checkpoint_interval_seconds": 300,
+          "amp": true,
+          "optimizer": "ADAMW",
+          "max_epoch": 4,
+          "lr": 0.0001,
+          "weight_decay": 1e-06,
+          "momentum": 0.8,
+          "scheduler": "StepLR",
+          "scheduler_gamma": 0.5,
+          "scheduler_freq": 1,
+          "iter_size": 1,
+          "lr_step_size": 70,
+          "max_train_seconds": 420
+        },
+        "dataset": {
+          "registration_method": "udp",
+          "registration_readout": "conditional",
+          "fine_confidence_threshold": 0.05,
+          "input_voxel_size": 0.02,
+          "input_voxel_method": "representative",
+          "max_input_points": 0,
+          "dataset": "indoor",
+          "benchmark": "3DMatch",
+          "root": "/data/disk1/data/3DMatch/voxel_002_ocf",
+          "pointcloud_suffix": ".npy",
+          "prevoxelized_input": true,
+          "batch_size": 1,
+          "num_workers": 4,
+          "augment_noise": 0.005,
+          "self_view_probability": 0.25,
+          "self_view_crop": true,
+          "self_view_crop_min": 0.45,
+          "self_view_crop_max": 0.8,
+          "self_view_translation": 0.5,
+          "train_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/train_pairs.pkl",
+          "val_info": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/val_pairs.pkl",
+          "registration_patch_size": 64,
+          "augmentation_seed": 20261127
+        },
+        "demo": {
+          "src_pcd": "assets/cloud_bin_21.pth",
+          "tgt_pcd": "assets/cloud_bin_34.pth",
+          "n_points": 1000
+        }
+      },
+      "configuration_sha256": "71ef54719ff3a270dce1afb1006d889759553977a5dd8c631bcf2243efb32ecc",
+      "metrics": [
+        {
+          "epoch": 4,
+          "phase": "train",
+          "pairs": 1280,
+          "planned_pairs": 1280,
+          "budget_exhausted": false,
+          "duration_seconds": 269.2212959660683,
+          "pairs_per_second": 4.754453006426827,
+          "optimizer_steps": 1280,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 1.063252536021173,
+            "self_consistency": 0.21074976843083276,
+            "cross_consistency": 0.078689541463973,
+            "local_contrastive": 0.17886960559990256,
+            "estimated_pose_valid": 0.22578125,
+            "local_coverage": 0.999995983298868,
+            "cross_pseudo": 0.02070974973394186,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5184997069416568,
+            "pseudo_match_fraction": 0.14967215257056524,
+            "pseudo_match_confidence": 0.10825092024169862,
+            "self_view_loss": 1.1078930981457233,
+            "self_view_active": 0.23515625,
+            "self_view_repeatability": 0.06263756385305896,
+            "self_view_positive_cosine": 0.09951403493905672,
+            "self_view_overlap": 0.2545719609595835,
+            "local_multiple_candidates": 0.9993955158628524,
+            "self_marginal_residual": 0.017895947806391633
+          },
+          "input_points": {
+            "source_min": 3461,
+            "source_max": 87237,
+            "source_mean": 27185.078125,
+            "target_min": 2820,
+            "target_max": 87237,
+            "target_mean": 26766.13671875,
+            "points_per_second": 256508.51561424686,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 301,
+            "real_pairs": {
+              "pairs": 979,
+              "source_mean": 29700.100102145047,
+              "target_mean": 29136.830439223697
+            },
+            "generated_views": {
+              "pairs": 301,
+              "source_mean": 19004.99003322259,
+              "target_mean": 19055.475083056477
+            }
+          },
+          "peak_allocated_mib": 2024.98291015625,
+          "peak_reserved_mib": 5262.0
+        },
+        {
+          "epoch": 4,
+          "phase": "val",
+          "pairs": 30,
+          "planned_pairs": 30,
+          "budget_exhausted": false,
+          "duration_seconds": 2.515852018026635,
+          "pairs_per_second": 11.924389743531567,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 0.5791806946198146,
+            "self_consistency": 0.2552032396197319,
+            "cross_consistency": 0.16338790555795032,
+            "local_contrastive": 0.14597170278429986,
+            "estimated_pose_valid": 0.3,
+            "local_coverage": 0.9999999980131785,
+            "cross_pseudo": 0.017272646197428305,
+            "feature_variance": 0.0,
+            "feature_covariance": 0.5981520642836888,
+            "pseudo_match_fraction": 0.15891852428515751,
+            "pseudo_match_confidence": 0.09941344832380612,
+            "self_view_loss": 0.0,
+            "self_view_active": 0.0,
+            "self_view_repeatability": 0.0,
+            "self_view_positive_cosine": 0.0,
+            "self_view_overlap": 0.0,
+            "local_multiple_candidates": 0.9998077770074209,
+            "self_marginal_residual": 0.016270785157879195
+          },
+          "input_points": {
+            "source_min": 1890,
+            "source_max": 68348,
+            "source_mean": 20672.3,
+            "target_min": 2932,
+            "target_max": 46502,
+            "target_mean": 20156.266666666666,
+            "points_per_second": 486855.7416030948,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative",
+            "generated_view_pairs": 0,
+            "real_pairs": {
+              "pairs": 30,
+              "source_mean": 20672.3,
+              "target_mean": 20156.266666666666
+            },
+            "generated_views": {
+              "pairs": 0,
+              "source_mean": null,
+              "target_mean": null
+            }
+          },
+          "peak_allocated_mib": 428.3056640625,
+          "peak_reserved_mib": 5262.0
+        }
+      ],
+      "generated_partial_validation": {
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/output/checkpoints/model_latest.pth",
+        "pairs": 16,
+        "seed": 23,
+        "scope": "Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy",
+        "real_annotations_used": false,
+        "augmentation_metadata_used_for_inference": false,
+        "full_benchmark": false,
+        "input_voxel_size_m": 0.02,
+        "input_point_count_cap": null,
+        "generated_partial_views": true,
+        "augmentation_seed": 23,
+        "pose_teacher": "consensus",
+        "neighbor_backend": "auto",
+        "correspondence_sample_budget": 512,
+        "repeatability_radius_m": 0.1,
+        "mean_repeatability": 0.2601318359375,
+        "mean_positive_cosine": 0.35497076949104667,
+        "mean_contrastive_loss": 5.191374130547047,
+        "estimated_pose_valid_fraction": 0.5625,
+        "median_augmentation_pose_rmse_m": 0.5743741244077682,
+        "mean_points_per_cloud": 12193.8125,
+        "peak_allocated_mib": 217.0634765625,
+        "records": [
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_0.pth",
+            "input_points": 3332,
+            "loss": 5.4208173751831055,
+            "repeatability": 0.1953125,
+            "positive_cosine": 0.2665190100669861,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.4019955098628998,
+            "inference_seconds": 0.3143971930257976,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 327,
+                "used_correspondences": 327,
+                "inlier_ratio": 0.1345565766096115,
+                "pose_rmse_m": 0.055085815489292145,
+                "success": true
+              }
+            },
+            "target_points": 2999,
+            "shared_points": 2008
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_86.pth",
+            "input_points": 8777,
+            "loss": 5.894838809967041,
+            "repeatability": 0.12890625,
+            "positive_cosine": 0.30270496010780334,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.779280424118042,
+            "inference_seconds": 0.03700785001274198,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 969,
+                "used_correspondences": 969,
+                "inlier_ratio": 0.09287925809621811,
+                "pose_rmse_m": 0.5660545825958252,
+                "success": false
+              }
+            },
+            "target_points": 8603,
+            "shared_points": 4374
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_115.pth",
+            "input_points": 10620,
+            "loss": 4.960563659667969,
+            "repeatability": 0.30078125,
+            "positive_cosine": 0.3934691250324249,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.04877713322639465,
+            "inference_seconds": 0.037013947032392025,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 836,
+                "used_correspondences": 836,
+                "inlier_ratio": 0.3779904246330261,
+                "pose_rmse_m": 0.02936023660004139,
+                "success": true
+              }
+            },
+            "target_points": 7487,
+            "shared_points": 7255
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_3.pth",
+            "input_points": 2821,
+            "loss": 1.734490990638733,
+            "repeatability": 0.876953125,
+            "positive_cosine": 0.7594588994979858,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.011854996904730797,
+            "inference_seconds": 0.0329803068889305,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 679,
+                "used_correspondences": 679,
+                "inlier_ratio": 0.9145802855491638,
+                "pose_rmse_m": 0.012046948075294495,
+                "success": true
+              }
+            },
+            "target_points": 3181,
+            "shared_points": 2792
+          },
+          {
+            "cloud": "train/sun3d-harvard_c11-hv_c11_2/cloud_bin_0.pth",
+            "input_points": 16791,
+            "loss": 5.158969879150391,
+            "repeatability": 0.1953125,
+            "positive_cosine": 0.3524392545223236,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.01139235496521,
+            "inference_seconds": 0.04364070505835116,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 670,
+                "used_correspondences": 670,
+                "inlier_ratio": 0.14179104566574097,
+                "pose_rmse_m": 0.04296424984931946,
+                "success": true
+              }
+            },
+            "target_points": 15659,
+            "shared_points": 10199
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_23.pth",
+            "input_points": 8297,
+            "loss": 6.237520217895508,
+            "repeatability": 0.111328125,
+            "positive_cosine": 0.2156929075717926,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.22538642585277557,
+            "inference_seconds": 0.03479770990088582,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 796,
+                "used_correspondences": 796,
+                "inlier_ratio": 0.06783919781446457,
+                "pose_rmse_m": 0.048873770982027054,
+                "success": true
+              }
+            },
+            "target_points": 5886,
+            "shared_points": 4275
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_10.pth",
+            "input_points": 4292,
+            "loss": 7.406041622161865,
+            "repeatability": 0.154296875,
+            "positive_cosine": 0.12375376373529434,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.7467527389526367,
+            "inference_seconds": 0.031730719027109444,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 436,
+                "used_correspondences": 436,
+                "inlier_ratio": 0.04816513508558273,
+                "pose_rmse_m": 0.7202923893928528,
+                "success": false
+              }
+            },
+            "target_points": 3453,
+            "shared_points": 1115
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_6.pth",
+            "input_points": 5771,
+            "loss": 5.365628242492676,
+            "repeatability": 0.25390625,
+            "positive_cosine": 0.34711089730262756,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.10984887182712555,
+            "inference_seconds": 0.033323020092211664,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 599,
+                "used_correspondences": 599,
+                "inlier_ratio": 0.2020033299922943,
+                "pose_rmse_m": 0.038781095296144485,
+                "success": true
+              }
+            },
+            "target_points": 4315,
+            "shared_points": 3640
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_85.pth",
+            "input_points": 11320,
+            "loss": 5.126514434814453,
+            "repeatability": 0.185546875,
+            "positive_cosine": 0.36236605048179626,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.04679497331380844,
+            "inference_seconds": 0.03705029608681798,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 1064,
+                "used_correspondences": 1000,
+                "inlier_ratio": 0.19100001454353333,
+                "pose_rmse_m": 0.0486757755279541,
+                "success": true
+              }
+            },
+            "target_points": 9498,
+            "shared_points": 7989
+          },
+          {
+            "cloud": "train/sun3d-brown_bm_4-brown_bm_4/cloud_bin_0.pth",
+            "input_points": 35945,
+            "loss": 6.799736976623535,
+            "repeatability": 0.119140625,
+            "positive_cosine": 0.12942719459533691,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 2.3334603309631348,
+            "inference_seconds": 0.06155590794514865,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 739,
+                "used_correspondences": 739,
+                "inlier_ratio": 0.01623815856873989,
+                "pose_rmse_m": 2.0457661151885986,
+                "success": false
+              }
+            },
+            "target_points": 33728,
+            "shared_points": 6197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_108.pth",
+            "input_points": 16777,
+            "loss": 3.1065001487731934,
+            "repeatability": 0.505859375,
+            "positive_cosine": 0.6154825091362,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.02194444090127945,
+            "inference_seconds": 0.040404180996119976,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 840,
+                "used_correspondences": 840,
+                "inlier_ratio": 0.5476190447807312,
+                "pose_rmse_m": 0.024212395772337914,
+                "success": true
+              }
+            },
+            "target_points": 12199,
+            "shared_points": 11197
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_110.pth",
+            "input_points": 31460,
+            "loss": 5.090255260467529,
+            "repeatability": 0.193359375,
+            "positive_cosine": 0.41674551367759705,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 6.395571231842041,
+            "inference_seconds": 0.05384767905343324,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 736,
+                "used_correspondences": 736,
+                "inlier_ratio": 0.05570652335882187,
+                "pose_rmse_m": 0.08407751470804214,
+                "success": true
+              }
+            },
+            "target_points": 25838,
+            "shared_points": 14647
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_91.pth",
+            "input_points": 12485,
+            "loss": 5.519744873046875,
+            "repeatability": 0.13671875,
+            "positive_cosine": 0.311629980802536,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.072718381881714,
+            "inference_seconds": 0.040345679968595505,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 875,
+                "used_correspondences": 875,
+                "inlier_ratio": 0.06514285504817963,
+                "pose_rmse_m": 0.050934240221977234,
+                "success": true
+              }
+            },
+            "target_points": 18424,
+            "shared_points": 9099
+          },
+          {
+            "cloud": "train/7-scenes-heads/cloud_bin_29.pth",
+            "input_points": 5087,
+            "loss": 6.429718494415283,
+            "repeatability": 0.154296875,
+            "positive_cosine": 0.20313988626003265,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 1.6294149160385132,
+            "inference_seconds": 0.03193282999563962,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 490,
+                "used_correspondences": 490,
+                "inlier_ratio": 0.012244896963238716,
+                "pose_rmse_m": 0.46250298619270325,
+                "success": false
+              }
+            },
+            "target_points": 7534,
+            "shared_points": 2257
+          },
+          {
+            "cloud": "train/analysis-by-synthesis-apt2-kitchen/cloud_bin_3.pth",
+            "input_points": 7602,
+            "loss": 3.4570178985595703,
+            "repeatability": 0.4609375,
+            "positive_cosine": 0.5434958338737488,
+            "estimated_pose_valid": true,
+            "augmentation_pose_rmse_m": 0.05392824485898018,
+            "inference_seconds": 0.03328243107534945,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 839,
+                "used_correspondences": 839,
+                "inlier_ratio": 0.382598340511322,
+                "pose_rmse_m": 0.028156103566288948,
+                "success": true
+              }
+            },
+            "target_points": 8484,
+            "shared_points": 6223
+          },
+          {
+            "cloud": "train/bundlefusion-office0_3/cloud_bin_81.pth",
+            "input_points": 13724,
+            "loss": 5.3536272048950195,
+            "repeatability": 0.189453125,
+            "positive_cosine": 0.33609652519226074,
+            "estimated_pose_valid": false,
+            "augmentation_pose_rmse_m": 3.4110183715820312,
+            "inference_seconds": 0.038385341060347855,
+            "matching": {
+              "conditional": {
+                "predicted_correspondences": 953,
+                "used_correspondences": 953,
+                "inlier_ratio": 0.1101783812046051,
+                "pose_rmse_m": 0.030801936984062195,
+                "success": true
+              }
+            },
+            "target_points": 13246,
+            "shared_points": 6757
+          }
+        ],
+        "matching": {
+          "conditional": {
+            "mean_inlier_ratio": 0.21003334177657962,
+            "mean_correspondences": 736.5,
+            "pose_success_fraction": 0.75,
+            "median_pose_rmse_m": 0.04877477325499058
+          }
+        }
+      },
+      "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/output/checkpoints/model_latest.pth",
+      "checkpoint_sha256": "3b3325a0ebcd1b6413d7c98ffd180e98e84e9c1a3789e9ae5af421d7d2b12258",
+      "cumulative_successful_optimizer_updates": 8492
+    }
+  },
+  "full_benchmarks": {
+    "control": {
+      "3DMatch": {
+        "benchmark": "3DMatch",
+        "backbone": "spconv",
+        "training_regime": "unsupervised",
+        "ground_truth_used_for_inference": false,
+        "evaluation_reference": "OCFNet correspondence-based RANSAC",
+        "timing_scope": "Inference includes learned GMM/component matching; matching includes patch OT",
+        "method": "udp",
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/output/checkpoints/model_latest.pth",
+        "checkpoint_epoch": 4,
+        "evaluated_pairs": 1623,
+        "total_benchmark_pairs": 1623,
+        "full_benchmark": true,
+        "input_voxel_size": 0.02,
+        "uninformative_ground_truth_pairs": 0,
+        "input_voxel_method": "representative",
+        "input_point_count_cap": null,
+        "feature_matching_keypoints": null,
+        "correspondence_budget": 1000,
+        "registration_keypoints": null,
+        "gmm_fallback_pairs": 0,
+        "seed": 0,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        },
+        "gmm_settings": {
+          "total_components": 128,
+          "outlier_component": true,
+          "learned_posterior": true,
+          "posterior": "local_rope",
+          "radius_m": 0.4,
+          "registration_readout": "conditional",
+          "pose_teacher": "least_squares",
+          "neighbor_backend": "auto",
+          "exact_max_centers": 256,
+          "spatial_sigma_m": 0.2,
+          "rope_scale_m": 0.2,
+          "k": 8,
+          "candidate_window": 32,
+          "patch_size": 64
+        },
+        "macro_registration_recall": 0.29720169347538344,
+        "macro_feature_match_recall": 0.2978060009505191,
+        "macro_successful_rre_degrees": 5.4062080394637455,
+        "macro_successful_rte_meters": 0.14011354503530138,
+        "median_rotation_error_degrees": 17.016862112683484,
+        "median_translation_error_meters": 0.6072336640261131,
+        "median_inference_ms": 61.35953404009342,
+        "median_matching_ms": 6.911632954142988,
+        "mean_local_coverage": 0.9999999918103292,
+        "median_gmm_ms": 0.0,
+        "median_ransac_ms": 149.3506230181083,
+        "duration_seconds": 412.7532777310116,
+        "scenes": {
+          "7-scenes-redkitchen": {
+            "pairs": 506,
+            "eligible_pairs": 449,
+            "successful_pairs": 172,
+            "successful_mean_rre_degrees": 4.834162610130904,
+            "successful_mean_rte_meters": 0.11478675238880504,
+            "registration_recall": 0.3830734966592428,
+            "feature_match_recall": 0.3339920948616601
+          },
+          "sun3d-home_at-home_at_scan1_2013_jan_1": {
+            "pairs": 156,
+            "eligible_pairs": 106,
+            "successful_pairs": 45,
+            "successful_mean_rre_degrees": 5.415299348689605,
+            "successful_mean_rte_meters": 0.15077154531065814,
+            "registration_recall": 0.42452830188679247,
+            "feature_match_recall": 0.41025641025641024
+          },
+          "sun3d-home_md-home_md_scan9_2012_sep_30": {
+            "pairs": 208,
+            "eligible_pairs": 159,
+            "successful_pairs": 42,
+            "successful_mean_rre_degrees": 4.918047838780403,
+            "successful_mean_rte_meters": 0.09089554463909544,
+            "registration_recall": 0.2641509433962264,
+            "feature_match_recall": 0.3269230769230769
+          },
+          "sun3d-hotel_uc-scan3": {
+            "pairs": 226,
+            "eligible_pairs": 182,
+            "successful_pairs": 58,
+            "successful_mean_rre_degrees": 6.579698182314812,
+            "successful_mean_rte_meters": 0.1471857603984288,
+            "registration_recall": 0.31868131868131866,
+            "feature_match_recall": 0.26548672566371684
+          },
+          "sun3d-hotel_umd-maryland_hotel1": {
+            "pairs": 104,
+            "eligible_pairs": 78,
+            "successful_pairs": 19,
+            "successful_mean_rre_degrees": 6.122340321192336,
+            "successful_mean_rte_meters": 0.16683840395412025,
+            "registration_recall": 0.24358974358974358,
+            "feature_match_recall": 0.17307692307692307
+          },
+          "sun3d-hotel_umd-maryland_hotel3": {
+            "pairs": 54,
+            "eligible_pairs": 26,
+            "successful_pairs": 8,
+            "successful_mean_rre_degrees": 7.432370775149785,
+            "successful_mean_rte_meters": 0.19210894330258405,
+            "registration_recall": 0.3076923076923077,
+            "feature_match_recall": 0.2037037037037037
+          },
+          "sun3d-mit_76_studyroom-76-1studyroom2": {
+            "pairs": 292,
+            "eligible_pairs": 234,
+            "successful_pairs": 50,
+            "successful_mean_rre_degrees": 4.638993852046873,
+            "successful_mean_rte_meters": 0.1428732278695447,
+            "registration_recall": 0.21367521367521367,
+            "feature_match_recall": 0.2534246575342466
+          },
+          "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+            "pairs": 77,
+            "eligible_pairs": 45,
+            "successful_pairs": 10,
+            "successful_mean_rre_degrees": 3.3087513874052505,
+            "successful_mean_rte_meters": 0.11544818241917458,
+            "registration_recall": 0.2222222222222222,
+            "feature_match_recall": 0.4155844155844156
+          }
+        },
+        "peak_allocated_mib": 566.60986328125,
+        "raw_pairs_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/eval_3DMatch/pairs.jsonl",
+        "raw_pairs_sha256": "5a449198563678bf0037779ae2983b70f1a091107adcee4a99335e59d783666c",
+        "predicted_transforms_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/eval_3DMatch/transforms.npz",
+        "predicted_transforms_sha256": "8779b3f4b32cb75ae28131d51c9285e6b1f970cb8095cb80d70f0819024380f5"
+      },
+      "3DLoMatch": {
+        "benchmark": "3DLoMatch",
+        "backbone": "spconv",
+        "training_regime": "unsupervised",
+        "ground_truth_used_for_inference": false,
+        "evaluation_reference": "OCFNet correspondence-based RANSAC",
+        "timing_scope": "Inference includes learned GMM/component matching; matching includes patch OT",
+        "method": "udp",
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/output/checkpoints/model_latest.pth",
+        "checkpoint_epoch": 4,
+        "evaluated_pairs": 1781,
+        "total_benchmark_pairs": 1781,
+        "full_benchmark": true,
+        "input_voxel_size": 0.02,
+        "uninformative_ground_truth_pairs": 1,
+        "input_voxel_method": "representative",
+        "input_point_count_cap": null,
+        "feature_matching_keypoints": null,
+        "correspondence_budget": 1000,
+        "registration_keypoints": null,
+        "gmm_fallback_pairs": 0,
+        "seed": 0,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        },
+        "gmm_settings": {
+          "total_components": 128,
+          "outlier_component": true,
+          "learned_posterior": true,
+          "posterior": "local_rope",
+          "radius_m": 0.4,
+          "registration_readout": "conditional",
+          "pose_teacher": "least_squares",
+          "neighbor_backend": "auto",
+          "exact_max_centers": 256,
+          "spatial_sigma_m": 0.2,
+          "rope_scale_m": 0.2,
+          "k": 8,
+          "candidate_window": 32,
+          "patch_size": 64
+        },
+        "macro_registration_recall": 0.019557651782426876,
+        "macro_feature_match_recall": 0.019299964691269787,
+        "macro_successful_rre_degrees": 7.898091714607711,
+        "macro_successful_rte_meters": 0.13286503305639055,
+        "median_rotation_error_degrees": 116.25508324947566,
+        "median_translation_error_meters": 2.474793892428346,
+        "median_inference_ms": 58.62248793710023,
+        "median_matching_ms": 6.72771199606359,
+        "mean_local_coverage": 0.9999999916165281,
+        "median_gmm_ms": 0.0,
+        "median_ransac_ms": 113.28409402631223,
+        "duration_seconds": 375.10380450310186,
+        "scenes": {
+          "7-scenes-redkitchen": {
+            "pairs": 525,
+            "eligible_pairs": 524,
+            "successful_pairs": 15,
+            "successful_mean_rre_degrees": 9.364507309679135,
+            "successful_mean_rte_meters": 0.16428897727523778,
+            "registration_recall": 0.02862595419847328,
+            "feature_match_recall": 0.009523809523809525
+          },
+          "sun3d-home_at-home_at_scan1_2013_jan_1": {
+            "pairs": 289,
+            "eligible_pairs": 283,
+            "successful_pairs": 7,
+            "successful_mean_rre_degrees": 9.291001737522626,
+            "successful_mean_rte_meters": 0.23769896726370496,
+            "registration_recall": 0.024734982332155476,
+            "feature_match_recall": 0.02768166089965398
+          },
+          "sun3d-home_md-home_md_scan9_2012_sep_30": {
+            "pairs": 230,
+            "eligible_pairs": 222,
+            "successful_pairs": 14,
+            "successful_mean_rre_degrees": 10.690293251632662,
+            "successful_mean_rte_meters": 0.16642864771661686,
+            "registration_recall": 0.06306306306306306,
+            "feature_match_recall": 0.07391304347826087
+          },
+          "sun3d-hotel_uc-scan3": {
+            "pairs": 218,
+            "eligible_pairs": 210,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 9.791531950920636,
+            "successful_mean_rte_meters": 0.13230567131055745,
+            "registration_recall": 0.004761904761904762,
+            "feature_match_recall": 0.009174311926605505
+          },
+          "sun3d-hotel_umd-maryland_hotel1": {
+            "pairs": 158,
+            "eligible_pairs": 138,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 7.27192329631923,
+            "successful_mean_rte_meters": 0.11047184306354925,
+            "registration_recall": 0.007246376811594203,
+            "feature_match_recall": 0.006329113924050633
+          },
+          "sun3d-hotel_umd-maryland_hotel3": {
+            "pairs": 49,
+            "eligible_pairs": 42,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 1.7349106902224292,
+            "successful_mean_rte_meters": 0.05049632605612097,
+            "registration_recall": 0.023809523809523808,
+            "feature_match_recall": 0.0
+          },
+          "sun3d-mit_76_studyroom-76-1studyroom2": {
+            "pairs": 240,
+            "eligible_pairs": 237,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 7.142473765957264,
+            "successful_mean_rte_meters": 0.06836479870894657,
+            "registration_recall": 0.004219409282700422,
+            "feature_match_recall": 0.0
+          },
+          "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+            "pairs": 72,
+            "eligible_pairs": 70,
+            "successful_pairs": 0,
+            "successful_mean_rre_degrees": null,
+            "successful_mean_rte_meters": null,
+            "registration_recall": 0.0,
+            "feature_match_recall": 0.027777777777777776
+          }
+        },
+        "peak_allocated_mib": 566.21240234375,
+        "raw_pairs_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/eval_3DLoMatch/pairs.jsonl",
+        "raw_pairs_sha256": "cb7c5623bc4b2ad78b91492ce67ac3bde3eb76ab86ab1ca98cc563572914189b",
+        "predicted_transforms_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/control/eval_3DLoMatch/transforms.npz",
+        "predicted_transforms_sha256": "e014be34bc6e455d77d9e7f31e9032b80e6bf33796fa5a7a65308c8e9e3e8da0"
+      }
+    },
+    "combined": {
+      "3DMatch": {
+        "benchmark": "3DMatch",
+        "backbone": "spconv",
+        "training_regime": "unsupervised",
+        "ground_truth_used_for_inference": false,
+        "evaluation_reference": "OCFNet correspondence-based RANSAC",
+        "timing_scope": "Inference includes learned GMM/component matching; matching includes patch OT",
+        "method": "udp",
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/output/checkpoints/model_latest.pth",
+        "checkpoint_epoch": 4,
+        "evaluated_pairs": 1623,
+        "total_benchmark_pairs": 1623,
+        "full_benchmark": true,
+        "input_voxel_size": 0.02,
+        "uninformative_ground_truth_pairs": 0,
+        "input_voxel_method": "representative",
+        "input_point_count_cap": null,
+        "feature_matching_keypoints": null,
+        "correspondence_budget": 1000,
+        "registration_keypoints": null,
+        "gmm_fallback_pairs": 0,
+        "seed": 0,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        },
+        "gmm_settings": {
+          "total_components": 128,
+          "outlier_component": true,
+          "learned_posterior": true,
+          "posterior": "local_rope",
+          "radius_m": 0.4,
+          "registration_readout": "conditional",
+          "pose_teacher": "consensus",
+          "neighbor_backend": "auto",
+          "exact_max_centers": 256,
+          "spatial_sigma_m": 0.2,
+          "rope_scale_m": 0.2,
+          "k": 8,
+          "candidate_window": 32,
+          "patch_size": 64
+        },
+        "macro_registration_recall": 0.3530151744432956,
+        "macro_feature_match_recall": 0.3771184534049977,
+        "macro_successful_rre_degrees": 4.984654206512905,
+        "macro_successful_rte_meters": 0.12441229291182469,
+        "median_rotation_error_degrees": 11.484648963920458,
+        "median_translation_error_meters": 0.35999604776942384,
+        "median_inference_ms": 62.266032909974456,
+        "median_matching_ms": 6.919899955391884,
+        "mean_local_coverage": 0.9999999918103292,
+        "median_gmm_ms": 0.0,
+        "median_ransac_ms": 131.61099993158132,
+        "duration_seconds": 380.731775676948,
+        "scenes": {
+          "7-scenes-redkitchen": {
+            "pairs": 506,
+            "eligible_pairs": 449,
+            "successful_pairs": 225,
+            "successful_mean_rre_degrees": 4.818364329189462,
+            "successful_mean_rte_meters": 0.1132680796534228,
+            "registration_recall": 0.5011135857461024,
+            "feature_match_recall": 0.41106719367588934
+          },
+          "sun3d-home_at-home_at_scan1_2013_jan_1": {
+            "pairs": 156,
+            "eligible_pairs": 106,
+            "successful_pairs": 49,
+            "successful_mean_rre_degrees": 4.476823127713622,
+            "successful_mean_rte_meters": 0.12604332613773542,
+            "registration_recall": 0.46226415094339623,
+            "feature_match_recall": 0.5256410256410257
+          },
+          "sun3d-home_md-home_md_scan9_2012_sep_30": {
+            "pairs": 208,
+            "eligible_pairs": 159,
+            "successful_pairs": 52,
+            "successful_mean_rre_degrees": 5.8741748645282295,
+            "successful_mean_rte_meters": 0.12315552702897982,
+            "registration_recall": 0.3270440251572327,
+            "feature_match_recall": 0.3798076923076923
+          },
+          "sun3d-hotel_uc-scan3": {
+            "pairs": 226,
+            "eligible_pairs": 182,
+            "successful_pairs": 71,
+            "successful_mean_rre_degrees": 5.8173456221793405,
+            "successful_mean_rte_meters": 0.15557525993695634,
+            "registration_recall": 0.3901098901098901,
+            "feature_match_recall": 0.30973451327433627
+          },
+          "sun3d-hotel_umd-maryland_hotel1": {
+            "pairs": 104,
+            "eligible_pairs": 78,
+            "successful_pairs": 24,
+            "successful_mean_rre_degrees": 5.2041568595106,
+            "successful_mean_rte_meters": 0.1316177212823648,
+            "registration_recall": 0.3076923076923077,
+            "feature_match_recall": 0.28846153846153844
+          },
+          "sun3d-hotel_umd-maryland_hotel3": {
+            "pairs": 54,
+            "eligible_pairs": 26,
+            "successful_pairs": 8,
+            "successful_mean_rre_degrees": 4.244887897377081,
+            "successful_mean_rte_meters": 0.06617011217894478,
+            "registration_recall": 0.3076923076923077,
+            "feature_match_recall": 0.3333333333333333
+          },
+          "sun3d-mit_76_studyroom-76-1studyroom2": {
+            "pairs": 292,
+            "eligible_pairs": 234,
+            "successful_pairs": 56,
+            "successful_mean_rre_degrees": 5.336178646034329,
+            "successful_mean_rte_meters": 0.14424967943052028,
+            "registration_recall": 0.23931623931623933,
+            "feature_match_recall": 0.3013698630136986
+          },
+          "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+            "pairs": 77,
+            "eligible_pairs": 45,
+            "successful_pairs": 13,
+            "successful_mean_rre_degrees": 4.105302305570584,
+            "successful_mean_rte_meters": 0.13521863764567332,
+            "registration_recall": 0.28888888888888886,
+            "feature_match_recall": 0.4675324675324675
+          }
+        },
+        "peak_allocated_mib": 566.61572265625,
+        "raw_pairs_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/eval_3DMatch/pairs.jsonl",
+        "raw_pairs_sha256": "9f174954f329581cf73fcc3ac553bb821008652349544fb9a13e184a5d49fddd",
+        "predicted_transforms_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/eval_3DMatch/transforms.npz",
+        "predicted_transforms_sha256": "a41369f36b1b7731d5dfb8edf33a2d1ce05e6ee725abda1fd742473681357b46"
+      },
+      "3DLoMatch": {
+        "benchmark": "3DLoMatch",
+        "backbone": "spconv",
+        "training_regime": "unsupervised",
+        "ground_truth_used_for_inference": false,
+        "evaluation_reference": "OCFNet correspondence-based RANSAC",
+        "timing_scope": "Inference includes learned GMM/component matching; matching includes patch OT",
+        "method": "udp",
+        "checkpoint": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/output/checkpoints/model_latest.pth",
+        "checkpoint_epoch": 4,
+        "evaluated_pairs": 1781,
+        "total_benchmark_pairs": 1781,
+        "full_benchmark": true,
+        "input_voxel_size": 0.02,
+        "uninformative_ground_truth_pairs": 1,
+        "input_voxel_method": "representative",
+        "input_point_count_cap": null,
+        "feature_matching_keypoints": null,
+        "correspondence_budget": 1000,
+        "registration_keypoints": null,
+        "gmm_fallback_pairs": 0,
+        "seed": 0,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        },
+        "gmm_settings": {
+          "total_components": 128,
+          "outlier_component": true,
+          "learned_posterior": true,
+          "posterior": "local_rope",
+          "radius_m": 0.4,
+          "registration_readout": "conditional",
+          "pose_teacher": "consensus",
+          "neighbor_backend": "auto",
+          "exact_max_centers": 256,
+          "spatial_sigma_m": 0.2,
+          "rope_scale_m": 0.2,
+          "k": 8,
+          "candidate_window": 32,
+          "patch_size": 64
+        },
+        "macro_registration_recall": 0.0330409215186048,
+        "macro_feature_match_recall": 0.01972937775671784,
+        "macro_successful_rre_degrees": 8.430530562819852,
+        "macro_successful_rte_meters": 0.15536722139538856,
+        "median_rotation_error_degrees": 108.16058775001612,
+        "median_translation_error_meters": 2.3512650140699174,
+        "median_inference_ms": 59.26203599665314,
+        "median_matching_ms": 6.695438991300762,
+        "mean_local_coverage": 0.9999999916165281,
+        "median_gmm_ms": 0.0,
+        "median_ransac_ms": 94.50433996971697,
+        "duration_seconds": 337.8709262240445,
+        "scenes": {
+          "7-scenes-redkitchen": {
+            "pairs": 525,
+            "eligible_pairs": 524,
+            "successful_pairs": 32,
+            "successful_mean_rre_degrees": 7.475241118589711,
+            "successful_mean_rte_meters": 0.14846283323968598,
+            "registration_recall": 0.061068702290076333,
+            "feature_match_recall": 0.024761904761904763
+          },
+          "sun3d-home_at-home_at_scan1_2013_jan_1": {
+            "pairs": 289,
+            "eligible_pairs": 283,
+            "successful_pairs": 9,
+            "successful_mean_rre_degrees": 9.477258800136655,
+            "successful_mean_rte_meters": 0.17641973742871164,
+            "registration_recall": 0.03180212014134275,
+            "feature_match_recall": 0.02422145328719723
+          },
+          "sun3d-home_md-home_md_scan9_2012_sep_30": {
+            "pairs": 230,
+            "eligible_pairs": 222,
+            "successful_pairs": 20,
+            "successful_mean_rre_degrees": 10.66096204922962,
+            "successful_mean_rte_meters": 0.15889846331826896,
+            "registration_recall": 0.09009009009009009,
+            "feature_match_recall": 0.06521739130434782
+          },
+          "sun3d-hotel_uc-scan3": {
+            "pairs": 218,
+            "eligible_pairs": 210,
+            "successful_pairs": 3,
+            "successful_mean_rre_degrees": 5.820268950573211,
+            "successful_mean_rte_meters": 0.13352530033407228,
+            "registration_recall": 0.014285714285714285,
+            "feature_match_recall": 0.0045871559633027525
+          },
+          "sun3d-hotel_umd-maryland_hotel1": {
+            "pairs": 158,
+            "eligible_pairs": 138,
+            "successful_pairs": 4,
+            "successful_mean_rre_degrees": 11.272513949121567,
+            "successful_mean_rte_meters": 0.14954881094910935,
+            "registration_recall": 0.028985507246376812,
+            "feature_match_recall": 0.012658227848101266
+          },
+          "sun3d-hotel_umd-maryland_hotel3": {
+            "pairs": 49,
+            "eligible_pairs": 42,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 10.176856240123087,
+            "successful_mean_rte_meters": 0.2367951414987687,
+            "registration_recall": 0.023809523809523808,
+            "feature_match_recall": 0.0
+          },
+          "sun3d-mit_76_studyroom-76-1studyroom2": {
+            "pairs": 240,
+            "eligible_pairs": 237,
+            "successful_pairs": 0,
+            "successful_mean_rre_degrees": null,
+            "successful_mean_rte_meters": null,
+            "registration_recall": 0.0,
+            "feature_match_recall": 0.0125
+          },
+          "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+            "pairs": 72,
+            "eligible_pairs": 70,
+            "successful_pairs": 1,
+            "successful_mean_rre_degrees": 4.130612831965108,
+            "successful_mean_rte_meters": 0.083920262999103,
+            "registration_recall": 0.014285714285714285,
+            "feature_match_recall": 0.013888888888888888
+          }
+        },
+        "peak_allocated_mib": 565.77978515625,
+        "raw_pairs_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/eval_3DLoMatch/pairs.jsonl",
+        "raw_pairs_sha256": "e7f5dc36cb9a0ad461281dd8c344a1a4f3a21354707028b917771c12914f650c",
+        "predicted_transforms_path": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/combined/eval_3DLoMatch/transforms.npz",
+        "predicted_transforms_sha256": "70d1d829d01084c12c9f80a290981a0e146dcf6260646e9ea6da5662ef05f845"
+      }
+    }
+  },
+  "budget": {
+    "authorized_new_training_seconds": 1800,
+    "actual_new_training_loop_seconds": 1655.528564543114,
+    "includes_preflight": true,
+    "includes_both_allocator_probes": true,
+    "training_control_counts_toward_budget": true,
+    "evaluation_time_additional": true
+  },
+  "source": {
+    "frozen_snapshot": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/source",
+    "manifest_sha256": "6e91d7feb23e949e9161cad6cbfcb1ac06b8ae438c872e0b6798f05c16a3af2f",
+    "unchanged_evaluated_pipeline_python_files": 57,
+    "source_sha256": {
+      "datasets/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "datasets/dataloader.py": "12f059d81d16d50bf085527f82d49ec9ae7f1eed2d6fc4065d5a4d0e1c39b60b",
+      "datasets/generated_views.py": "e6d836a65b4b35e01dce47b592a15c917d12f2a528a8e010be01c5da15fe83f2",
+      "datasets/indoor.py": "95bf447aa66d2c6b76b1cbb3bf5ba2f0c3897f413a104c4a166fa16a7b9b203c",
+      "datasets/kitti.py": "e1a311b04d314384703d540ce15c3872efe0c1b812f9e4af82fe302bc05cdcae",
+      "datasets/modelnet.py": "928fee00794366a431cfd40843f7e487192eaa8d079137ead759d7c794f10a80",
+      "datasets/sparse_collate.py": "8eaf65d92d61366d26e16c87fa7ab4a7f51d299903eebcafbd2e6229567b4540",
+      "datasets/transforms.py": "3eb227018455158a4742dfc0ff196574dc77e05b208abfc82b4e819766c1212a",
+      "lib/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lib/benchmark.py": "f55bc3763e760e9a1b43aa438e65c47fe407bfd306ec12a72e7e94db5eeacae7",
+      "lib/benchmark_utils.py": "3efc331a47ea1357289193c431d81a8e9d9941db9663ef7e0aae35bd854b0b37",
+      "lib/clulib.py": "1da5c0880fb50434803a73b6c134e1530ecb0b94e4cf177f4f14069a9bf2f08d",
+      "lib/lib_ot.py": "0843b0907cc681b68c9c760440653b36ff203fad2d1dbef9c8dc4bc705324d47",
+      "lib/lib_vis.py": "97f534372f666dca679b65d7978b911b0eaa157336e3e472124fd7bf95ed45c0",
+      "lib/loss.py": "eb90e8cfdf4084529f7a219f61b2ad8de9b8a4043b3ff6bc46b3163279d164f3",
+      "lib/ply.py": "1b96d353313d44e1988809e0d6d4c64e7cc4335e3494189b9ac2916aac1c4518",
+      "lib/pointcloud.py": "e75606ebf5eb57cc9d8c25263afca54ec64c806e80f0bcb465529fcae3284735",
+      "lib/pose_teacher.py": "d6990f7c25477a3acde7948b45ef8843bd53f38344cf6ec720dd515095e85192",
+      "lib/probabilistic.py": "8f3b8ebfdee6d04b1546b89362e22c592b885525d368c362a37b2243a324b07c",
+      "lib/prototype_knn.py": "caf3ccc74ca02b6c3e7f39bc490d14e8b8b0f14d647d38a7e2933d22176d4298",
+      "lib/registration_metrics.py": "827bf71b56694144a11801270b72ac692e34703a5fe4848841c5914d24db8a30",
+      "lib/serialized_knn.py": "c786e32e75c5e2cf9003284f629d9cb65117c45debd5c0d28b7f20b2e365a913",
+      "lib/sparse_gmm.py": "15f3e982fd0c4a9c235b8b01def36c20e45a07e3fd8b906c4921cc665ba3ec9b",
+      "lib/tester.py": "2cca311100d758bcdf97a9781fe749e885e91bcad01beb204a193d946b26f919",
+      "lib/timer.py": "ed31bc792e41dd757814cfcd36083635dbd677f5d3c49aae7a5b9b1750fe9a57",
+      "lib/trainer.py": "ddd4922e68675a58659f68095231955fa8c23e4eeef4e8db28ad02fa95d34cc5",
+      "lib/unsupervised_loss.py": "6857a6dd72df0da4a838e39e94c47b1f3d9079b7db3bcd14ce75706d9c2454db",
+      "lib/unsupervised_regularizers.py": "8cffeda01f1184cef5f8d29d30d59065e8b02bde9ea12db6471b05e6d2aace05",
+      "lib/utils.py": "d1c8d4282bfb2c4471890a92c9c274ffb116b64a52392dbf5a77144b2d0a6158",
+      "main.py": "839156a063fb3c25000b08339521dfd368fe6bec5d3b7d2679027dc473e574eb",
+      "models/__init__.py": "b7669719afcb8822b99a5e6052db4379ea57929f420c138feb42c21cd5f0ec67",
+      "models/architectures.py": "58320c455227f91af8c48cfc81274ac5df692fb17304a5e05533067539c1c287",
+      "models/blocks.py": "b581564e559b4d80a748ea343a17278cf3c08064a0e2e6b0aea2321cd3dac4f1",
+      "models/gcn.py": "f03e9a58922929194f891369ef441209d2338deb060b270b6c5ec95e5d6a97d3",
+      "models/local_posterior.py": "0c9f27f3cc3b69f05a5c2357cb9731a1107ef1b01352d3ac24dbdb253387cf97",
+      "models/model.py": "56a6cd7eb066a3d2af0cc82de4c33cb54f92182c2b3621a2a0d013150c0f386d",
+      "models/ocfnet/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "models/ocfnet/attention.py": "dc4202158c2a711986194dd32c2889d7eb55c6922315bf30ec15b67d88db46c9",
+      "models/ocfnet/common.py": "e126ce8aad22293532b37aeab3087cd357d7927c66386244d906dbf43027508a",
+      "models/ocfnet/residual_block.py": "0869e6e39541213578bf788f32333e2f8bedf8787044d08f779a08311a6ccf92",
+      "models/ocfnet/resunet.py": "fbc3b38bc79a8196c19acf61ed1dd4ce24936e96aea11fd0122104d628bf38fe",
+      "models/serialization.py": "bff614e30008c3b9cf477509a0592f589cc4f0f8b14e6052f7062ff22b4813cb",
+      "models/serialized_attention.py": "e16079153cd98f349ff704374c30caa2a04078d7d27d53945645ad076a4ac427",
+      "models/spconv_backbone.py": "e4ba0847daa045dd18495a04b60ad7a8729d7256ae187bae310f2cc50cae6afc",
+      "scripts/__init__.py": "d877c05227925d0a53db270534b46e0d614b280c0e11fa6b340ac537539f6972",
+      "scripts/benchmark_attention.py": "47c6ba35a97a797f5d866b11173c0cc1c756468c202e01facb9c2ac4ad6cdca2",
+      "scripts/benchmark_backbone.py": "de3ebc8bc5f6a421b6dcd8a0e583e68ba967f7a4a9bd618d30cbfc84fc8bb187",
+      "scripts/benchmark_gmm.py": "a3fd4dd84398f32ec7c737411e6c00e72963bea3228ffc065130b1ba0794f1b4",
+      "scripts/cal_overlap.py": "c6d50bede8513ddf87904c706bb048c23ad77ff39078f24f15431e853d081f02",
+      "scripts/demo.py": "e2b5b8f2d9721d106bea60160edd85a0219ab7c9f5ce30a0117aed9c14e28664",
+      "scripts/diagnose_transport.py": "bf7d2c4c0df3a5fe49e9ab5bb8041eb955d5b302cbe7b56f2199ec1536c107f5",
+      "scripts/evaluate_predator.py": "3752dc08d78aa544acb6c58958e0b10a48aa5691138ea99d7dd086e83f723e4e",
+      "scripts/evaluate_registration.py": "50a6137aafc5538c620352b92948756b5cb84e121b7c419caf7ce0487cfe997d",
+      "scripts/evaluate_self_view.py": "058a0d714e8de59368a80075ef6e72b7bd5477786e0ba683ee037a4f4386d00b",
+      "scripts/matching_diagnostic.py": "5dbd0d7190bad275c682a381711d3b683ef38d49fed18f527b6adb66a5a9fad7",
+      "scripts/prepare_development_split.py": "6bf5bad028a2b263c3d35181dc8988cf87f96d9accd4336343da2e8a141cd1d5",
+      "scripts/prepare_voxel_cache.py": "83ed067f0d9ae88f84aaa20da9bb261f7a6c48c021f64aed6feb135b5708221d",
+      "scripts/prepare_partial_study.py": "e7180d0026a3bbcdc0679f011323a5811253fd11618d11ef44d21fd3e1ff5499",
+      "scripts/benchmark_allocator.py": "a7915974e93f3ae852202caf1a9776a0b26b6e314e926af261743c5af5c9ae4f"
+    }
+  },
+  "verification": {
+    "frozen_source_tests_passed": 118,
+    "separate_equivariance_checks_passed": 1,
+    "tests_log": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/tests.log",
+    "preparation_helper_reproduced_sampled_pairs_and_configs": true,
+    "raw_benchmark_pair_counts_and_macro_recalls_recomputed": true,
+    "finite_pose_arrays_verified": true,
+    "resource_summary_fixed_fields_validated_from_saved_logs": true,
+    "resource_measurements_required_no_retraining_after_summary_fix": true,
+    "independent_git_archive": {
+      "status": "complete",
+      "verified_source_revision": "33d56ae6096359c66f34c7c5e028534e2918d38b",
+      "source_export": "/tmp/udpreg-partial-release-7rebyes5",
+      "tests_passed": 118,
+      "equivariance_checks_passed": 1,
+      "log": "/data/disk1/data/udpreg-runs/autonomous_partial_20261125/release_tests.log"
+    },
+    "final_publication_will_only_amend_report_metadata_after_verified_code": true
+  },
+  "repository": {
+    "active_remote": "https://github.com/gfmei/UDPReg.git",
+    "only_remote_name": "origin",
+    "github_fork": false,
+    "history": "One independent parentless Initial commit, amended for this work.",
+    "earliest_udpreg_author_metadata_preserved": true,
+    "third_party_licenses_and_attribution_preserved": true,
+    "offline_original_history_backup": "/data/disk1/data/udpreg-history-backups/20261125T075525Z/history.bundle"
+  },
+  "limitations": [
+    "Short, single-seed finetuning from the earlier 7212-update unsupervised checkpoint; not convergence.",
+    "Generated partial-view success is not real-pair 3DMatch/3DLoMatch registration recall.",
+    "An accepted geometric consensus can be wrong; increased teacher acceptance alone is not an accuracy gain.",
+    "Partial crops and visibility supervision are bundled, and were not individually ablated.",
+    "Generated crops reduce auxiliary point counts; their throughput change is not a full-real-cloud kernel speedup.",
+    "Future work requires matched multi-seed runs and convergence before any comparison with reported PREDATOR accuracy.",
+    "Generated views share 68.8% of the smaller view on average; a harder synthetic-overlap curriculum is a future hypothesis for low-overlap generalization."
+  ]
+}

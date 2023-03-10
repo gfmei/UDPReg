@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/gfmei/OCFNet",
+  "revision": "fb5e1cb00cdc1ee53d8b8fa8bcfeec75a3a8e595",
+  "files": {
+    "resunet.py": "d4c43c2b65df0cf173fbd8f2fb18f77eb6fc626c",
+    "common.py": "114439f0e60a2a3712b948f54afc31483b4afca5",
+    "residual_block.py": "dcf0bec482fe6daa58bf7aadb73b69fff501dfeb"
+  },
+  "local_changes": [
+    "Package-local import paths; configurable test widths with OCFNet ResUNetBN2C defaults.",
+    "UDPReg multi-curve/interleaved 3D RoPE attention adapter.",
+    "Chunked exact cross-overlap score transfer replacing dense logits.",
+    "Float32 normalization statistics and bottleneck/score projections for AMP stability.",
+    "Equivalent single-cloud instance-normalization reductions avoid contended scatter atomics; checked for value/gradient parity.",
+    "UDPReg wrapper uses consistent fp32 sparse inference for spconv 2.3.6 native/implicit-GEMM compatibility; training retains AMP."
+  ],
+  "unchanged": "OCFNet ResUNetBN2C encoder/decoder layer order, residual blocks, inverse-convolution skip connections, per-cloud normalization and output normalization."
+}

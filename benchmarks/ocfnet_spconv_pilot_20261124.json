@@ -1,0 +1,327 @@
+{
+  "status": "replacement_pilot_awaiting_user_training_budget",
+  "backbone": "OCFNet ResUNetBN2C",
+  "upstream": {
+    "repository": "https://github.com/gfmei/OCFNet",
+    "revision": "fb5e1cb00cdc1ee53d8b8fa8bcfeec75a3a8e595",
+    "files": {
+      "resunet.py": "d4c43c2b65df0cf173fbd8f2fb18f77eb6fc626c",
+      "common.py": "114439f0e60a2a3712b948f54afc31483b4afca5",
+      "residual_block.py": "dcf0bec482fe6daa58bf7aadb73b69fff501dfeb"
+    },
+    "local_changes": [
+      "Package-local import paths; configurable test widths with OCFNet ResUNetBN2C defaults.",
+      "UDPReg multi-curve/interleaved 3D RoPE attention adapter.",
+      "Chunked exact cross-overlap score transfer replacing dense logits.",
+      "Float32 normalization statistics and bottleneck/score projections for AMP stability.",
+      "Equivalent single-cloud instance-normalization reductions avoid contended scatter atomics; checked for value/gradient parity."
+    ],
+    "unchanged": "OCFNet ResUNetBN2C encoder/decoder layer order, residual blocks, inverse-convolution skip connections, per-cloud normalization and output normalization."
+  },
+  "data": {
+    "voxel_size_meters": 0.02,
+    "method": "OCFNet floor/unique representative selection",
+    "input_point_count_cap": null,
+    "clouds": 3676,
+    "min_points": 1383,
+    "median_points": 28686.5,
+    "max_points": 92887,
+    "clouds_at_least_5000_points": 3648,
+    "raw_points": 1151079591
+  },
+  "run": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_ocfnet_spconv_002",
+  "training_config": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_ocfnet_spconv_002/config.yaml",
+  "requested_training_seconds": 1800,
+  "validation_pairs": 128,
+  "effective_training_batch_pairs": 4,
+  "initialization": "fresh, no KPConv weight transfer",
+  "matched_resource_benchmark": {
+    "gpu": "NVIDIA RTX A4500",
+    "torch_version": "2.2.0+cu121",
+    "input_voxel_size": 0.02,
+    "input_point_count_cap": null,
+    "saliency_supervision": false,
+    "augmentation": false,
+    "note": "Training-mode steps including collation, descriptors, overlap loss and optimizer; different backbone parameter counts. spconv uses equivalent single-cloud normalization reductions.",
+    "measurements": [
+      {
+        "backbone": "kpconv",
+        "pairs": 32,
+        "warmup_pairs": 4,
+        "parameters": 7039347,
+        "duration_seconds": 7.54593521496281,
+        "pairs_per_second": 4.240693709713715,
+        "points_per_second": 247435.99657437584,
+        "mean_points_per_cloud": 29174.0,
+        "min_points_per_cloud": 9001,
+        "max_points_per_cloud": 50837,
+        "peak_allocated_mib": 1708.1806640625,
+        "peak_reserved_mib": 4046.0,
+        "amp_skipped_steps": 0,
+        "final_circle_loss": 1.3600516319274902,
+        "final_overlap_loss": 0.31077367067337036
+      },
+      {
+        "backbone": "spconv",
+        "pairs": 32,
+        "warmup_pairs": 4,
+        "parameters": 10474116,
+        "duration_seconds": 2.9105387850431725,
+        "pairs_per_second": 10.994527942538769,
+        "points_per_second": 641508.7163912521,
+        "mean_points_per_cloud": 29174.0,
+        "min_points_per_cloud": 9001,
+        "max_points_per_cloud": 50837,
+        "peak_allocated_mib": 959.5009765625,
+        "peak_reserved_mib": 1072.0,
+        "amp_skipped_steps": 0,
+        "final_circle_loss": 1.3696390390396118,
+        "final_overlap_loss": 0.31307631731033325
+      }
+    ],
+    "ocfnet_revision": "fb5e1cb00cdc1ee53d8b8fa8bcfeec75a3a8e595"
+  },
+  "evaluation_plan": {
+    "3DMatch": {
+      "pairs": 1623,
+      "methods": [
+        "points_5000",
+        "sparse_gmm_128_components"
+      ]
+    },
+    "3DLoMatch": {
+      "pairs": 1781,
+      "methods": [
+        "points_5000",
+        "sparse_gmm_128_components"
+      ]
+    }
+  },
+  "checkpoint": null,
+  "training_metrics": [
+    {
+      "epoch": 1,
+      "phase": "train",
+      "pairs": 20008,
+      "planned_pairs": 20642,
+      "budget_exhausted": true,
+      "duration_seconds": 1799.9929932189407,
+      "pairs_per_second": 11.115598824759616,
+      "optimizer_steps": 5002,
+      "amp_skipped_steps": 0,
+      "learning_rate": 0.05,
+      "saliency_metrics_computed": false,
+      "metrics": {
+        "circle_loss": 1.2740173176711485,
+        "recall": 0.02782640978693962,
+        "saliency_loss": 0.0,
+        "saliency_recall": 0.0,
+        "saliency_precision": 0.0,
+        "overlap_loss": 0.27989140826968245,
+        "overlap_recall": 0.6223850216691764,
+        "overlap_precision": 0.5152818010279663
+      },
+      "input_points": {
+        "source_min": 1383,
+        "source_max": 92887,
+        "source_mean": 29622.86145541783,
+        "target_min": 1383,
+        "target_max": 92887,
+        "target_mean": 28941.616403438624,
+        "points_per_second": 650979.2412605654,
+        "point_count_cap": null,
+        "voxel_size": 0.02,
+        "voxel_method": "representative"
+      },
+      "peak_allocated_mib": 1286.52685546875,
+      "peak_reserved_mib": 1506.0
+    }
+  ],
+  "failure": "spconv 2.3.6 AMP inference after native 5x5 stem; trained state was not saved before process exit. Fixed with consistent fp32 inference and checkpoint-before-validation.",
+  "accuracy_results_available": false,
+  "corrected_path_verification": {
+    "purpose": "Correctness smoke test, not trained-model accuracy evaluation",
+    "metrics": [
+      {
+        "epoch": 1,
+        "phase": "train",
+        "pairs": 104,
+        "planned_pairs": 20642,
+        "budget_exhausted": true,
+        "duration_seconds": 10.019743731012568,
+        "pairs_per_second": 10.37950698061317,
+        "optimizer_steps": 26,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.05,
+        "saliency_metrics_computed": false,
+        "metrics": {
+          "circle_loss": 1.4144723484149346,
+          "recall": 0.006760817486792803,
+          "saliency_loss": 0.0,
+          "saliency_recall": 0.0,
+          "saliency_precision": 0.0,
+          "overlap_loss": 0.2963871699399673,
+          "overlap_recall": 0.4541530478745699,
+          "overlap_precision": 0.4306775172455953
+        },
+        "input_points": {
+          "source_min": 10601,
+          "source_max": 57564,
+          "source_mean": 29744.076923076922,
+          "target_min": 7304,
+          "target_max": 51680,
+          "target_mean": 28959.78846153846,
+          "points_per_second": 609317.1805485912,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 897.5537109375,
+        "peak_reserved_mib": 1034.0
+      },
+      {
+        "epoch": 1,
+        "phase": "val",
+        "pairs": 16,
+        "planned_pairs": 16,
+        "budget_exhausted": false,
+        "duration_seconds": 1.0587840209482238,
+        "pairs_per_second": 15.111674981334485,
+        "optimizer_steps": 0,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0495,
+        "saliency_metrics_computed": true,
+        "metrics": {
+          "circle_loss": 1.3945336043834686,
+          "recall": 0.012451171875,
+          "saliency_loss": 0.016784494844614528,
+          "saliency_recall": 0.3409392274916172,
+          "saliency_precision": 0.011738312721718103,
+          "overlap_loss": 0.29155001789331436,
+          "overlap_recall": 0.45803606510162354,
+          "overlap_precision": 0.486649283207953
+        },
+        "input_points": {
+          "source_min": 4323,
+          "source_max": 29866,
+          "source_mean": 15777.0,
+          "target_min": 3878,
+          "target_max": 44410,
+          "target_mean": 17936.8125,
+          "points_per_second": 509472.1768816518,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 312.880859375,
+        "peak_reserved_mib": 1034.0
+      }
+    ],
+    "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_ocfnet_spconv_smoke/output/checkpoints/model_1.pth",
+    "gmm_evaluation": {
+      "benchmark": "3DMatch",
+      "backbone": "spconv",
+      "method": "gmm",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_ocfnet_spconv_smoke/output/checkpoints/model_1.pth",
+      "checkpoint_epoch": 1,
+      "evaluated_pairs": 8,
+      "total_benchmark_pairs": 1623,
+      "full_benchmark": false,
+      "input_voxel_size": 0.02,
+      "uninformative_ground_truth_pairs": 0,
+      "input_voxel_method": "representative",
+      "input_point_count_cap": null,
+      "feature_matching_keypoints": 5000,
+      "registration_keypoints": null,
+      "gmm_fallback_pairs": 0,
+      "seed": 0,
+      "registration_protocol": {
+        "information_rmse_threshold": 0.2,
+        "exclude_consecutive_fragments": true,
+        "uninformative_information": "counted_as_failure",
+        "ransac_distance": 0.05,
+        "ransac_iterations": 50000,
+        "ransac_confidence": 0.999,
+        "mutual_feature_matching": true,
+        "refinement": "none"
+      },
+      "gmm_settings": {
+        "clusters": 128,
+        "k": 8,
+        "candidate_window": 32,
+        "iterations": 10
+      },
+      "macro_registration_recall": 0.16666666666666666,
+      "macro_feature_match_recall": 0.125,
+      "median_rotation_error_degrees": 24.137263664173148,
+      "median_translation_error_meters": 0.7978461758453718,
+      "median_inference_ms": 35.87550553493202,
+      "median_gmm_ms": 474.5147349894978,
+      "median_ransac_ms": 5.943147523794323,
+      "duration_seconds": 4.671256621950306,
+      "scenes": {
+        "7-scenes-redkitchen": {
+          "pairs": 1,
+          "eligible_pairs": 0,
+          "registration_recall": null,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-home_at-home_at_scan1_2013_jan_1": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-home_md-home_md_scan9_2012_sep_30": {
+          "pairs": 1,
+          "eligible_pairs": 0,
+          "registration_recall": null,
+          "feature_match_recall": 1.0
+        },
+        "sun3d-hotel_uc-scan3": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel1": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel3": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_76_studyroom-76-1studyroom2": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+          "pairs": 1,
+          "eligible_pairs": 1,
+          "registration_recall": 1.0,
+          "feature_match_recall": 0.0
+        }
+      },
+      "peak_allocated_mib": 298.8251953125
+    },
+    "checkpoint_guard": "latest saved every 300 seconds and before validation",
+    "inference": "fp32 sparse convolutions; AMP retained for training",
+    "tests": {
+      "count": 71,
+      "passed": 71,
+      "cuda_available": true,
+      "command": "python -m unittest discover -s tests -v",
+      "log": "/data/disk1/data/udpreg-runs/serialized_20261124/ocfnet_corrected_tests.log"
+    }
+  },
+  "training_regime": "supervised_legacy",
+  "valid_as_unsupervised_udpreg_result": false,
+  "scope_note": "Historical engineering diagnostic using a supervised objective. Not an experiment of the manuscript UDPReg method."
+}

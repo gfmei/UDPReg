@@ -1,0 +1,13 @@
+{
+  "device": "CPU",
+  "cloud_points": 9373,
+  "clusters": 128,
+  "k": 8,
+  "candidate_knn_seconds": 0.023741535027511418,
+  "candidate_knn_recall": 0.8167742490768433,
+  "gmm_seconds": 0.11536744004115462,
+  "iterations": 3,
+  "sparse_nnz": 74984,
+  "sparse_assignment_bytes": 1499680,
+  "dense_assignment_bytes": 4798976
+}

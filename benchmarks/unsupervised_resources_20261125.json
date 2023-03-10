@@ -1,0 +1,41 @@
+{
+  "gpu": "NVIDIA RTX A4500",
+  "torch_version": "2.2.0+cu121",
+  "input_voxel_size": 0.02,
+  "input_point_count_cap": null,
+  "saliency_supervision": false,
+  "augmentation": false,
+  "note": "Training-mode steps including collation, configured objective and optimizer; different backbone parameter counts.",
+  "measurements": [
+    {
+      "backbone": "spconv",
+      "pairs": 32,
+      "warmup_pairs": 4,
+      "parameters": 10495365,
+      "duration_seconds": 6.966737775946967,
+      "pairs_per_second": 4.59325455171884,
+      "points_per_second": 268007.2165836909,
+      "mean_points_per_cloud": 29174.0,
+      "min_points_per_cloud": 9001,
+      "max_points_per_cloud": 50837,
+      "peak_allocated_mib": 1535.51513671875,
+      "peak_reserved_mib": 2440.0,
+      "amp_skipped_steps": 0,
+      "training_regime": "unsupervised",
+      "mean_metrics": {
+        "loss": 10.493659764528275,
+        "self_consistency": 1.976700246334076,
+        "cross_consistency": 0.0,
+        "local_contrastive": 8.516959458589554,
+        "estimated_pose_valid": 0.0,
+        "self_marginal_residual": 0.04411775228800252
+      },
+      "final_losses": {
+        "loss": 9.303906440734863,
+        "self_consistency": 1.8867871761322021,
+        "cross_consistency": -0.0,
+        "local_contrastive": 7.417119026184082
+      }
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "date": "2026-11-25",
+  "training_regime": "unsupervised",
+  "status": "Correctness and short real-data checks complete; convergence and accuracy improvement not established.",
+  "valid_as_unsupervised_correctness_check": true,
+  "valid_as_accuracy_result": false,
+  "full_training_completed": false,
+  "full_benchmark_completed": false,
+  "method_source": "62ecbdce378abd546f3f25ad/sections/method.tex",
+  "experiment_settings_source": "62ecbdce378abd546f3f25ad/sections/exp.tex",
+  "ocfnet_role": "Backbone implementation attribution and correspondence-based evaluation reference; no supervised loss/trainer/weights.",
+  "training_targets": {
+    "self_consistency": "Geometry-derived local empirical posterior",
+    "cross_consistency": "Joint clustering under a stopped-gradient pose estimated by the network",
+    "local_contrastive": "Geometric component representatives and self-predicted component transport"
+  },
+  "annotation_policy": {
+    "ground_truth_poses_used_in_training": false,
+    "ground_truth_correspondences_used_in_training": false,
+    "ground_truth_overlap_used_in_training": false,
+    "ground_truth_used_for_prediction": false,
+    "ground_truth_only_for_separate_evaluation_scoring": true,
+    "dataset_and_training_cli_accept_src_tgt_only": true,
+    "supervised_or_unverified_checkpoints_rejected": true
+  },
+  "method_adaptations": [
+    "spconv residual U-Net",
+    "Morton/Hilbert shifted patch attention",
+    "Interleaved 3D rotary position encoding",
+    "Prototype-conditioned local posterior MLP",
+    "Sparse COO posterior edges with multi-curve approximate neighbors",
+    "Diagonal Gaussian Wasserstein-2 component cost",
+    "Estimated-pose gate and weak overlap-floor prior",
+    "Batched bounded patch transport"
+  ],
+  "test_suite": {
+    "command": "/data/disk1/data/udpreg-runtime/bin/python -m unittest discover -s tests -v",
+    "run": 79,
+    "passed": 79,
+    "log": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_final_tests.log",
+    "checks": [
+      "Pair-only metadata through training/validation/checkpoint entrypoint, including default unsupervised regime",
+      "Poisoned true poses/correspondences do not change losses or gradients",
+      "All three losses finite; cluster head receives finite nonzero gradients",
+      "Sparse probability/mass conservation and batched fine transport",
+      "Correspondence readout without annotation inputs",
+      "Supervised checkpoints rejected before model weights load",
+      "Shifted attention patches, RoPE, spatial serialization, full input mapping, CUDA AMP"
+    ]
+  },
+  "smoke_runs": [
+    {
+      "name": "unsupervised_smoke",
+      "configuration": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_smoke/config.yaml",
+      "scope": "15-second augmented training and 8-pair unlabeled validation; not convergence.",
+      "metrics": [
+        {
+          "epoch": 1,
+          "phase": "train",
+          "pairs": 63,
+          "planned_pairs": 20642,
+          "budget_exhausted": true,
+          "duration_seconds": 15.09338951506652,
+          "pairs_per_second": 4.174012731673834,
+          "optimizer_steps": 63,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 10.566140371655662,
+            "self_consistency": 1.9613273787120031,
+            "cross_consistency": 0.05470760568739876,
+            "local_contrastive": 8.550105405232262,
+            "estimated_pose_valid": 0.06349206349206349,
+            "self_marginal_residual": 0.04216456989802066
+          },
+          "input_points": {
+            "source_min": 8500,
+            "source_max": 48408,
+            "source_mean": 26530.492063492064,
+            "target_min": 7304,
+            "target_max": 60593,
+            "target_mean": 28898.365079365078,
+            "points_per_second": 231360.75541641584,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative"
+          },
+          "peak_allocated_mib": 1601.51806640625,
+          "peak_reserved_mib": 3950.0
+        },
+        {
+          "epoch": 1,
+          "phase": "val",
+          "pairs": 8,
+          "planned_pairs": 8,
+          "budget_exhausted": false,
+          "duration_seconds": 1.0310741459252313,
+          "pairs_per_second": 7.758898845069211,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 9.255666971206665,
+            "self_consistency": 1.8170857727527618,
+            "cross_consistency": 0.36035919189453125,
+            "local_contrastive": 7.078221797943115,
+            "estimated_pose_valid": 0.25,
+            "self_marginal_residual": 0.04860930237919092
+          },
+          "input_points": {
+            "source_min": 4323,
+            "source_max": 37942,
+            "source_mean": 18877.875,
+            "target_min": 4777,
+            "target_max": 37808,
+            "target_mean": 18458.0,
+            "points_per_second": 289685.2774171484,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative"
+          },
+          "peak_allocated_mib": 352.35205078125,
+          "peak_reserved_mib": 3950.0
+        }
+      ]
+    },
+    {
+      "name": "unsupervised_verified",
+      "configuration": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/config.yaml",
+      "scope": "10-second augmented training and 8-pair unlabeled validation; concurrent tests prevent throughput comparison.",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/output/checkpoints/model_best_loss.pth",
+      "metrics": [
+        {
+          "epoch": 1,
+          "phase": "train",
+          "pairs": 37,
+          "planned_pairs": 20642,
+          "budget_exhausted": true,
+          "duration_seconds": 10.078091762028635,
+          "pairs_per_second": 3.671329937618291,
+          "optimizer_steps": 37,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 10.94673610377956,
+            "self_consistency": 2.006966188147261,
+            "cross_consistency": 0.0,
+            "local_contrastive": 8.939769847972974,
+            "estimated_pose_valid": 0.0,
+            "self_marginal_residual": 0.03969014300083792
+          },
+          "input_points": {
+            "source_min": 10372,
+            "source_max": 48408,
+            "source_mean": 26055.783783783783,
+            "target_min": 14751,
+            "target_max": 60593,
+            "target_mean": 31303.945945945947,
+            "points_per_second": 210586.4929704507,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative"
+          },
+          "peak_allocated_mib": 1580.48291015625,
+          "peak_reserved_mib": 3916.0
+        },
+        {
+          "epoch": 1,
+          "phase": "val",
+          "pairs": 8,
+          "planned_pairs": 8,
+          "budget_exhausted": false,
+          "duration_seconds": 1.0296054410282522,
+          "pairs_per_second": 7.769966708810818,
+          "optimizer_steps": 0,
+          "amp_skipped_steps": 0,
+          "learning_rate": 0.0001,
+          "training_regime": "unsupervised",
+          "saliency_metrics_computed": false,
+          "metrics": {
+            "loss": 10.033056616783142,
+            "self_consistency": 1.9124654233455658,
+            "cross_consistency": 0.3259389027953148,
+            "local_contrastive": 7.794652223587036,
+            "estimated_pose_valid": 0.375,
+            "self_marginal_residual": 0.041766802314668894
+          },
+          "input_points": {
+            "source_min": 4323,
+            "source_max": 37942,
+            "source_mean": 18877.875,
+            "target_min": 4777,
+            "target_max": 37808,
+            "target_mean": 18458.0,
+            "points_per_second": 290098.5057943221,
+            "point_count_cap": null,
+            "voxel_size": 0.02,
+            "voxel_method": "representative"
+          },
+          "peak_allocated_mib": 352.55712890625,
+          "peak_reserved_mib": 3916.0
+        }
+      ]
+    }
+  ],
+  "resource_profile": {
+    "path": "benchmarks/unsupervised_resources_20261125.json",
+    "scope": "32 measured training steps after 4 warm-up steps, full 2 cm clouds, no augmentation; not a convergence or accuracy experiment.",
+    "cross_consistency_scope": "All sampled pose estimates were rejected, so the cross-consistency branch contributed zero. This timing does not measure the fully active cross-consistency branch.",
+    "measurement": {
+      "gpu": "NVIDIA RTX A4500",
+      "torch_version": "2.2.0+cu121",
+      "input_voxel_size": 0.02,
+      "input_point_count_cap": null,
+      "saliency_supervision": false,
+      "augmentation": false,
+      "note": "Training-mode steps including collation, configured objective and optimizer; different backbone parameter counts.",
+      "measurements": [
+        {
+          "backbone": "spconv",
+          "pairs": 32,
+          "warmup_pairs": 4,
+          "parameters": 10495365,
+          "duration_seconds": 6.966737775946967,
+          "pairs_per_second": 4.59325455171884,
+          "points_per_second": 268007.2165836909,
+          "mean_points_per_cloud": 29174.0,
+          "min_points_per_cloud": 9001,
+          "max_points_per_cloud": 50837,
+          "peak_allocated_mib": 1535.51513671875,
+          "peak_reserved_mib": 2440.0,
+          "amp_skipped_steps": 0,
+          "training_regime": "unsupervised",
+          "mean_metrics": {
+            "loss": 10.493659764528275,
+            "self_consistency": 1.976700246334076,
+            "cross_consistency": 0.0,
+            "local_contrastive": 8.516959458589554,
+            "estimated_pose_valid": 0.0,
+            "self_marginal_residual": 0.04411775228800252
+          },
+          "final_losses": {
+            "loss": 9.303906440734863,
+            "self_consistency": 1.8867871761322021,
+            "cross_consistency": -0.0,
+            "local_contrastive": 7.417119026184082
+          }
+        }
+      ]
+    }
+  },
+  "registration_smoke_checks": [
+    {
+      "summary_path": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/eval_3DMatch/summary.json",
+      "purpose": "Pipeline check after 37 optimizer steps, not benchmark accuracy.",
+      "benchmark": "3DMatch",
+      "evaluated_pairs": 8,
+      "total_benchmark_pairs": 1623,
+      "full_benchmark": false,
+      "training_regime": "unsupervised",
+      "ground_truth_used_for_inference": false,
+      "evaluation_reference": "OCFNet correspondence-based RANSAC",
+      "method": "udp",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/output/checkpoints/model_best_loss.pth",
+      "input_voxel_size": 0.02,
+      "input_point_count_cap": null,
+      "correspondence_budget": 1000,
+      "registration_protocol": {
+        "information_rmse_threshold": 0.2,
+        "exclude_consecutive_fragments": true,
+        "uninformative_information": "counted_as_failure",
+        "ransac_distance": 0.05,
+        "ransac_iterations": 50000,
+        "ransac_confidence": 0.999,
+        "mutual_feature_matching": false,
+        "refinement": "none"
+      },
+      "macro_registration_recall": 0.16666666666666666,
+      "macro_feature_match_recall": 0.25,
+      "macro_successful_rre_degrees": 3.164280125908622,
+      "macro_successful_rte_meters": 0.1547381611772911,
+      "median_inference_ms": 103.22162602096796,
+      "median_matching_ms": 3.8921444793231785,
+      "median_ransac_ms": 57.26416100515053,
+      "peak_allocated_mib": 360.6806640625
+    },
+    {
+      "summary_path": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/eval_3DLoMatch/summary.json",
+      "purpose": "Pipeline check after 37 optimizer steps, not benchmark accuracy.",
+      "benchmark": "3DLoMatch",
+      "evaluated_pairs": 8,
+      "total_benchmark_pairs": 1781,
+      "full_benchmark": false,
+      "training_regime": "unsupervised",
+      "ground_truth_used_for_inference": false,
+      "evaluation_reference": "OCFNet correspondence-based RANSAC",
+      "method": "udp",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/unsupervised_verified/output/checkpoints/model_best_loss.pth",
+      "input_voxel_size": 0.02,
+      "input_point_count_cap": null,
+      "correspondence_budget": 1000,
+      "registration_protocol": {
+        "information_rmse_threshold": 0.2,
+        "exclude_consecutive_fragments": true,
+        "uninformative_information": "counted_as_failure",
+        "ransac_distance": 0.05,
+        "ransac_iterations": 50000,
+        "ransac_confidence": 0.999,
+        "mutual_feature_matching": false,
+        "refinement": "none"
+      },
+      "macro_registration_recall": 0.0,
+      "macro_feature_match_recall": 0.0,
+      "macro_successful_rre_degrees": null,
+      "macro_successful_rte_meters": null,
+      "median_inference_ms": 96.8132329871878,
+      "median_matching_ms": 3.830288944300264,
+      "median_ransac_ms": 47.344455029815435,
+      "peak_allocated_mib": 326.6826171875
+    }
+  ],
+  "manuscript_reported_rr_percent": {
+    "UDPReg": {
+      "Match3D": 91.4,
+      "LoMatch3D": 64.3
+    },
+    "PREDATOR_1K": {
+      "Match3D": 90.5,
+      "LoMatch3D": 62.5
+    },
+    "reproduced_by_current_code": false
+  },
+  "historical_supervised_results": "Previous supervised circle/overlap/saliency pilots are marked invalid as unsupervised UDPReg results.",
+  "remaining": [
+    "Train the unsupervised variant to convergence",
+    "Evaluate all 1623 3DMatch and 1781 3DLoMatch pairs",
+    "Ablate sparse posterior, multi-curve attention, RoPE, transport cost and pose gating",
+    "Establish accuracy/resource comparisons under the same evaluation protocol"
+  ],
+  "source_sha256": {
+    "main.py": "5eb111ac713fca32467ecf992bb91fcbb6ae11200c448aafa9bd131b68d02350",
+    "models/model.py": "47bbc7dc590d26f0743fb792b48cde3634b9be3580aa2ac952316a1e235d129d",
+    "lib/probabilistic.py": "b58f972b87727e0c186ee89ffae5d97cf8a0a069bbd35ad6b21c94539fbd0ffd",
+    "lib/unsupervised_loss.py": "a378e3d3fd59b361d869cb9e382f5808d0ed4e3ca43b4aa56ee44d359722df12",
+    "lib/trainer.py": "5bf6f7197d337c544ec037c5faff10ca457eaa89f54bd80c69f2d2e6431fd9d3",
+    "datasets/indoor.py": "b6ea92d4b95148de3efb838ca936bb918da7120cb6a5924f63cdb75049c5b987",
+    "datasets/dataloader.py": "5be573f7078f74e890513924a10156505c3c1791fcc3c2f2834f35f20a6da2cb",
+    "scripts/evaluate_registration.py": "59af8af1f826a7ca9771319b934766335f8b2bf6baca56a5857b258bcc5f1b22",
+    "scripts/benchmark_backbone.py": "6d0b8ffc621f6f6d35490b2729ff7a4c6867f7cb07994bc87a832e610c01aeea",
+    "tests/test_unsupervised.py": "282d3f2b4e4aa42726d10891f5bb9e7e4e7b30a7dd5ec9da54ac414392ff13c6",
+    "tests/test_cli.py": "f883c4526523433e9d8e8f61304b205b8b0793738b2ce0ca1db075321324c898",
+    "configs/train/indoor.yaml": "d04564382bde9020b03e0e39f72ab1e07fa6a307483102d768a5b436f3730d5b",
+    "configs/test/indoor.yaml": "43a35334161e03da7536ec3e0064334b9e77a0874f5c722d61dade944505aa6d"
+  }
+}

@@ -1,0 +1,56 @@
+# Python and compiled artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.so
+*.o
+*.a
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+
+# Local experiments, datasets and model weights
+/snapshot/
+/data/
+/weights/
+/dump/
+*.zip
+*.tar
+*.tar.gz
+*.pt
+*.pth
+*.ckpt
+/src.ply
+/tgt.ply
+
+# Local credentials, editor state and the separate Overleaf checkout
+.env
+.env.*
+!.env.example
+/.cursor/
+/.deputydev/
+/.vscode/
+/62ecbdce378abd546f3f25ad/
+/.idea/
+
+# Existing repository build outputs
+# Build and Release Folders
+bin-debug/
+bin-release/
+[Oo]bj/
+[Bb]in/
+
+# Other files and folders
+.settings/
+
+# Executables
+*.swf
+*.air
+*.ipa
+*.apk
+
+# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
+# should NOT be excluded as they contain compiler settings and other important
+# information for Eclipse / Flash Builder.

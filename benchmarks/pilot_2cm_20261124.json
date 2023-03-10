@@ -1,0 +1,382 @@
+{
+  "status": "superseded_by_ocfnet_spconv",
+  "hardware": {
+    "gpu": "NVIDIA RTX A4500",
+    "gpu_memory_gib": 20,
+    "torch_version": "2.2.0+cu121"
+  },
+  "dataset": {
+    "voxel_size_meters": 0.02,
+    "method": "OCFNet floor/unique representative selection",
+    "input_point_count_cap": null,
+    "clouds": 3676,
+    "min_points": 1383,
+    "median_points": 28686.5,
+    "max_points": 92887,
+    "clouds_at_least_5000_points": 3648,
+    "raw_points": 1151079591
+  },
+  "configuration": {
+    "input_voxel_size_m": 0.02,
+    "input_voxel_method": "representative",
+    "input_point_cap": null,
+    "attention": "4 Morton/Hilbert curves, interleaved 3D RoPE",
+    "gmm": "local sparse COO assignments, k=8, curve window=32"
+  },
+  "pilot": {
+    "requested_training_budget_seconds": 1800,
+    "initialization": "one 5cm barycenter epoch, followed by 2cm representative-point fine-tuning",
+    "limitations": [
+      "Short mixed-resolution warm-start pilot; does not establish converged registration accuracy.",
+      "KPConv valid-neighbor normalization and float32 score/decoder bridge were corrected before the final 2cm phase. The earlier 5cm warm-start used the old normalization.",
+      "GMM is registration postprocessing; the encoder is trained with descriptor and overlap losses."
+    ],
+    "warm_start_metrics": [
+      {
+        "epoch": 1,
+        "phase": "train",
+        "pairs": 20642,
+        "planned_pairs": 20642,
+        "budget_exhausted": false,
+        "duration_seconds": 1525.1257768380456,
+        "pairs_per_second": 13.53462141515689,
+        "optimizer_steps": 20630,
+        "amp_skipped_steps": 12,
+        "learning_rate": 0.005,
+        "metrics": {
+          "circle_loss": 1.2189496625487326,
+          "recall": 0.01568768173456192,
+          "saliency_loss": 0.012117511579282722,
+          "saliency_recall": 0.5192945576634299,
+          "saliency_precision": 0.008111395696626944,
+          "overlap_loss": 0.2891595323854642,
+          "overlap_recall": 0.5747686400698246,
+          "overlap_precision": 0.4611682226885412
+        },
+        "peak_allocated_mib": 454.83447265625,
+        "peak_reserved_mib": 1320.0
+      },
+      {
+        "epoch": 1,
+        "phase": "val",
+        "pairs": 128,
+        "planned_pairs": 128,
+        "budget_exhausted": false,
+        "duration_seconds": 3.6779651480028406,
+        "pairs_per_second": 34.80185234204975,
+        "optimizer_steps": 0,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.00475,
+        "metrics": {
+          "circle_loss": 1.2097289450466633,
+          "recall": 0.057891845703125,
+          "saliency_loss": 0.05414493380885688,
+          "saliency_recall": 0.5584065016591921,
+          "saliency_precision": 0.04212361699046596,
+          "overlap_loss": 0.287866166443564,
+          "overlap_recall": 0.3255166506860405,
+          "overlap_precision": 0.5368909653625451
+        },
+        "peak_allocated_mib": 227.55859375,
+        "peak_reserved_mib": 1320.0
+      }
+    ],
+    "final_2cm_metrics": [
+      {
+        "epoch": 2,
+        "phase": "train",
+        "pairs": 813,
+        "planned_pairs": 20642,
+        "budget_exhausted": true,
+        "duration_seconds": 201.33957952004857,
+        "pairs_per_second": 4.037954196278854,
+        "optimizer_steps": 813,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.00475,
+        "metrics": {
+          "circle_loss": 1.2272802981356707,
+          "recall": 0.011963791213929653,
+          "saliency_loss": 0.007224306746713615,
+          "saliency_recall": 0.5058185025353127,
+          "saliency_precision": 0.005242483556728958,
+          "overlap_loss": 0.29309363198680816,
+          "overlap_recall": 0.5576460948179569,
+          "overlap_precision": 0.48584508059402015
+        },
+        "input_points": {
+          "source_min": 6449,
+          "source_max": 87237,
+          "source_mean": 29189.060270602706,
+          "target_min": 4734,
+          "target_max": 87237,
+          "target_mean": 28643.09225092251,
+          "points_per_second": 233523.58295413142,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 2622.87109375,
+        "peak_reserved_mib": 6834.0
+      },
+      {
+        "epoch": 2,
+        "phase": "val",
+        "pairs": 128,
+        "planned_pairs": 128,
+        "budget_exhausted": false,
+        "duration_seconds": 22.82068027299829,
+        "pairs_per_second": 5.608947606678106,
+        "optimizer_steps": 0,
+        "amp_skipped_steps": 0,
+        "learning_rate": 0.0045125,
+        "metrics": {
+          "circle_loss": 1.23759335745126,
+          "recall": 0.034820556640625,
+          "saliency_loss": 0.03390783386203111,
+          "saliency_recall": 0.5246180251706392,
+          "saliency_precision": 0.025265907672292087,
+          "overlap_loss": 0.28727500909008086,
+          "overlap_recall": 0.7052724357927218,
+          "overlap_precision": 0.4808601556578651
+        },
+        "input_points": {
+          "source_min": 1890,
+          "source_max": 48821,
+          "source_mean": 19156.0,
+          "target_min": 2932,
+          "target_max": 50654,
+          "target_mean": 19661.453125,
+          "points_per_second": 217725.0608028083,
+          "point_count_cap": null,
+          "voxel_size": 0.02,
+          "voxel_method": "representative"
+        },
+        "peak_allocated_mib": 477.76025390625,
+        "peak_reserved_mib": 6834.0
+      }
+    ],
+    "config": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_voxel002_ocf/config.yaml",
+    "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_voxel002_ocf/output/checkpoints/model_2.pth"
+  },
+  "gmm_gpu_resource_comparison": {
+    "device": "cuda",
+    "torch_version": "2.2.0+cu121",
+    "note": "Sparse support/EM updates differ from the dense reference; this is a resource comparison.",
+    "measurements": [
+      {
+        "backend": "dense",
+        "points": 4096,
+        "clusters": 128,
+        "iterations": 3,
+        "median_ms": 16.17731701117009,
+        "dense_assignment_bytes": 2097152,
+        "incremental_peak_mib": 24.08837890625
+      },
+      {
+        "backend": "sparse",
+        "points": 4096,
+        "clusters": 128,
+        "iterations": 3,
+        "median_ms": 53.610746981576085,
+        "dense_assignment_bytes": 2097152,
+        "incremental_peak_mib": 47.96533203125,
+        "k": 8,
+        "candidate_window": 32,
+        "sparse_nnz": 32768,
+        "sparse_assignment_bytes": 655360
+      },
+      {
+        "backend": "dense",
+        "points": 16384,
+        "clusters": 512,
+        "iterations": 3,
+        "median_ms": 106.37937602587044,
+        "dense_assignment_bytes": 33554432,
+        "incremental_peak_mib": 362.34619140625
+      },
+      {
+        "backend": "sparse",
+        "points": 16384,
+        "clusters": 512,
+        "iterations": 3,
+        "median_ms": 99.71540397964418,
+        "dense_assignment_bytes": 33554432,
+        "incremental_peak_mib": 73.59814453125,
+        "k": 8,
+        "candidate_window": 32,
+        "sparse_nnz": 131072,
+        "sparse_assignment_bytes": 2621440
+      }
+    ]
+  },
+  "evaluation": {
+    "eval_3DMatch_points_5000": {
+      "benchmark": "3DMatch",
+      "method": "points",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_voxel002_ocf/output/checkpoints/model_2.pth",
+      "checkpoint_epoch": 2,
+      "evaluated_pairs": 1623,
+      "total_benchmark_pairs": 1623,
+      "full_benchmark": true,
+      "input_voxel_size": 0.02,
+      "input_point_count_cap": null,
+      "registration_keypoints": 5000,
+      "macro_registration_recall": 0.06787980285322387,
+      "macro_feature_match_recall": 0.006350081078341948,
+      "median_rotation_error_degrees": 87.66297335864135,
+      "median_translation_error_meters": 1.9179573272273094,
+      "median_inference_ms": 55.00782700255513,
+      "median_gmm_ms": 0.0,
+      "median_ransac_ms": 98.89596106950194,
+      "duration_seconds": 474.9375901800813,
+      "scenes": {
+        "7-scenes-redkitchen": {
+          "pairs": 506,
+          "eligible_pairs": 449,
+          "registration_recall": 0.08240534521158129,
+          "feature_match_recall": 0.005928853754940711
+        },
+        "sun3d-home_at-home_at_scan1_2013_jan_1": {
+          "pairs": 156,
+          "eligible_pairs": 106,
+          "registration_recall": 0.14150943396226415,
+          "feature_match_recall": 0.00641025641025641
+        },
+        "sun3d-home_md-home_md_scan9_2012_sep_30": {
+          "pairs": 208,
+          "eligible_pairs": 159,
+          "registration_recall": 0.08176100628930817,
+          "feature_match_recall": 0.038461538461538464
+        },
+        "sun3d-hotel_uc-scan3": {
+          "pairs": 226,
+          "eligible_pairs": 182,
+          "registration_recall": 0.06043956043956044,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel1": {
+          "pairs": 104,
+          "eligible_pairs": 78,
+          "registration_recall": 0.05128205128205128,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel3": {
+          "pairs": 54,
+          "eligible_pairs": 26,
+          "registration_recall": 0.038461538461538464,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_76_studyroom-76-1studyroom2": {
+          "pairs": 292,
+          "eligible_pairs": 234,
+          "registration_recall": 0.042735042735042736,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+          "pairs": 77,
+          "eligible_pairs": 45,
+          "registration_recall": 0.044444444444444446,
+          "feature_match_recall": 0.0
+        }
+      },
+      "peak_allocated_mib": 645.33935546875
+    },
+    "eval_3DLoMatch_points_5000": {
+      "completed_pairs": 950,
+      "full_benchmark": false,
+      "note": "Stopped when the released 3DLoMatch all-zero information matrix was encountered. Evaluation now handles this case. Superseded by the OCFNet-based run."
+    },
+    "eval_3DMatch_gmm_128pairs": {
+      "benchmark": "3DMatch",
+      "backbone": "kpconv",
+      "method": "gmm",
+      "checkpoint": "/data/disk1/data/udpreg-runs/serialized_20261124/pilot_voxel002_ocf/output/checkpoints/model_2.pth",
+      "checkpoint_epoch": 2,
+      "evaluated_pairs": 128,
+      "total_benchmark_pairs": 1623,
+      "full_benchmark": false,
+      "input_voxel_size": 0.02,
+      "input_voxel_method": "representative",
+      "input_point_count_cap": null,
+      "registration_keypoints": 1000,
+      "seed": 0,
+      "registration_protocol": {
+        "information_rmse_threshold": 0.2,
+        "exclude_consecutive_fragments": true,
+        "ransac_distance": 0.05,
+        "ransac_iterations": 50000,
+        "ransac_confidence": 0.999,
+        "mutual_feature_matching": true,
+        "refinement": "none"
+      },
+      "gmm_settings": {
+        "clusters": 128,
+        "k": 8,
+        "candidate_window": 32,
+        "iterations": 10
+      },
+      "macro_registration_recall": 0.040865384615384616,
+      "macro_feature_match_recall": 0.0234375,
+      "median_rotation_error_degrees": 82.60191709322194,
+      "median_translation_error_meters": 1.6839831257399478,
+      "median_inference_ms": 51.06129701016471,
+      "median_gmm_ms": 480.31853896100074,
+      "median_ransac_ms": 7.358979491982609,
+      "duration_seconds": 70.01625226601027,
+      "scenes": {
+        "7-scenes-redkitchen": {
+          "pairs": 16,
+          "eligible_pairs": 12,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-home_at-home_at_scan1_2013_jan_1": {
+          "pairs": 16,
+          "eligible_pairs": 12,
+          "registration_recall": 0.16666666666666666,
+          "feature_match_recall": 0.0625
+        },
+        "sun3d-home_md-home_md_scan9_2012_sep_30": {
+          "pairs": 16,
+          "eligible_pairs": 11,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.125
+        },
+        "sun3d-hotel_uc-scan3": {
+          "pairs": 16,
+          "eligible_pairs": 13,
+          "registration_recall": 0.07692307692307693,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel1": {
+          "pairs": 16,
+          "eligible_pairs": 10,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-hotel_umd-maryland_hotel3": {
+          "pairs": 16,
+          "eligible_pairs": 11,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_76_studyroom-76-1studyroom2": {
+          "pairs": 16,
+          "eligible_pairs": 12,
+          "registration_recall": 0.08333333333333333,
+          "feature_match_recall": 0.0
+        },
+        "sun3d-mit_lab_hj-lab_hj_tea_nov_2_2012_scan1_erika": {
+          "pairs": 16,
+          "eligible_pairs": 7,
+          "registration_recall": 0.0,
+          "feature_match_recall": 0.0
+        }
+      },
+      "peak_allocated_mib": 503.74609375
+    }
+  },
+  "training_regime": "supervised_legacy",
+  "valid_as_unsupervised_udpreg_result": false,
+  "scope_note": "Historical engineering diagnostic using a supervised objective. Not an experiment of the manuscript UDPReg method."
+}

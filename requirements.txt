@@ -1,0 +1,8 @@
+# Core training and preprocessing: no project-specific C++/CUDA build step.
+torch>=2.0
+numpy>=1.23,<2
+scipy>=1.6
+easydict
+PyYAML
+tqdm
+tensorboardX

@@ -1,0 +1,171 @@
+{
+  "date": "2026-11-25",
+  "training_regime": "unsupervised",
+  "input_voxel_size_m": 0.02,
+  "input_point_count_cap": null,
+  "checkpoint_updates": 9772,
+  "additional_updates_per_run": 1280,
+  "augmentation_seeds": [
+    20261128,
+    20261129
+  ],
+  "initial_checkpoint_updates": 8492,
+  "new_training_minutes": 42.67682914605054,
+  "model_selection": "Existing partial-view, visibility and consensus recipe; chosen on generated held-out views.",
+  "full_benchmarks": {
+    "control": {
+      "3DMatch": {
+        "evaluated_pairs": 1623,
+        "full_benchmark": true,
+        "macro_registration_recall": 0.3895889821379379,
+        "macro_feature_match_recall": 0.434081112760956,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        }
+      },
+      "3DLoMatch": {
+        "evaluated_pairs": 1781,
+        "full_benchmark": true,
+        "macro_registration_recall": 0.04611629725370858,
+        "macro_feature_match_recall": 0.02905147907550256,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        }
+      }
+    },
+    "overlap": {
+      "3DMatch": {
+        "evaluated_pairs": 1623,
+        "full_benchmark": true,
+        "macro_registration_recall": 0.39790978580374303,
+        "macro_feature_match_recall": 0.41020609972256616,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        }
+      },
+      "3DLoMatch": {
+        "evaluated_pairs": 1781,
+        "full_benchmark": true,
+        "macro_registration_recall": 0.05054162435784771,
+        "macro_feature_match_recall": 0.031265489432063406,
+        "registration_protocol": {
+          "information_rmse_threshold": 0.2,
+          "exclude_consecutive_fragments": true,
+          "uninformative_information": "counted_as_failure",
+          "ransac_distance": 0.05,
+          "ransac_iterations": 50000,
+          "ransac_confidence": 0.999,
+          "mutual_feature_matching": false,
+          "refinement": "none"
+        }
+      }
+    }
+  },
+  "second_seed_subsets": {
+    "control": {
+      "3DMatch": {
+        "evaluated_pairs": 256,
+        "full_benchmark": false,
+        "macro_registration_recall": 0.41352711901624944,
+        "macro_feature_match_recall": 0.4765625
+      },
+      "3DLoMatch": {
+        "evaluated_pairs": 256,
+        "full_benchmark": false,
+        "macro_registration_recall": 0.06193783068783068,
+        "macro_feature_match_recall": 0.03125
+      }
+    },
+    "overlap": {
+      "3DMatch": {
+        "evaluated_pairs": 256,
+        "full_benchmark": false,
+        "macro_registration_recall": 0.4068147507685551,
+        "macro_feature_match_recall": 0.4375
+      },
+      "3DLoMatch": {
+        "evaluated_pairs": 256,
+        "full_benchmark": false,
+        "macro_registration_recall": 0.04333250661375661,
+        "macro_feature_match_recall": 0.03515625
+      }
+    }
+  },
+  "previous_checkpoint": {
+    "3DMatch": {
+      "previous_registration_recall": 0.3530151744432956,
+      "previous_feature_match_recall": 0.3771184534049977
+    },
+    "3DLoMatch": {
+      "previous_registration_recall": 0.0330409215186048,
+      "previous_feature_match_recall": 0.01972937775671784
+    }
+  },
+  "generated_selection_scores": {
+    "control": [
+      0.279874213836478,
+      0.07220815556012562
+    ],
+    "overlap": [
+      0.25471698113207547,
+      0.060058704644746184
+    ],
+    "overlap_negatives": [
+      0.25157232704402516,
+      0.0573533639808203
+    ],
+    "no_cross_consistency": [
+      0.27672955974842767,
+      0.07392609850525471
+    ]
+  },
+  "verification": {
+    "tests_passed": 122,
+    "equivariance_checks_passed": 1,
+    "no_amp_skips": true,
+    "saved_transform_scores_recomputed": true
+  },
+  "limitations": [
+    "One common unsupervised warmstart; augmentation/subset seeds are not independent initialization seeds.",
+    "Full benchmarks use the first seed; second-seed measurements cover only 256 scene-stratified pairs per split.",
+    "The overlap-controlled sampler did not repeat its full-benchmark recall advantage on the second-seed subsets.",
+    "Training has not reached convergence."
+  ],
+  "release_validation": {
+    "tests_passed": 124,
+    "equivariance_checks_passed": 1,
+    "fpfh_optimizer_smoke_steps": 8,
+    "fpfh_amp_skipped_steps": 0,
+    "default_pipeline_regression": {
+      "pairs": 8,
+      "all_scenes": true,
+      "encoder_sources_unchanged": true,
+      "collation_identical": true,
+      "default_heads_and_matching_identical_on_cpu_with_shared_gpu_encoder_outputs": true,
+      "end_to_end_gpu_bitwise_repeatability": false,
+      "repeatability_note": "Repeated untouched archived sparse GPU inference also varies across fresh processes."
+    },
+    "fpfh_benchmark_accuracy_evaluated": false
+  }
+}

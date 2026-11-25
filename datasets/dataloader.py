@@ -269,17 +269,8 @@ def get_datasets(config):
         train_set = IndoorDataset(info_train, config, data_augmentation=True)
         val_set = IndoorDataset(info_val, config, data_augmentation=False)
         benchmark_set = IndoorDataset(info_benchmark, config, data_augmentation=False)
-    elif (config.dataset == 'kitti'):
-        from datasets.kitti import KITTIDataset
-        train_set = KITTIDataset(config, 'train', data_augmentation=True)
-        val_set = KITTIDataset(config, 'val', data_augmentation=False)
-        benchmark_set = KITTIDataset(config, 'test', data_augmentation=False)
-    elif (config.dataset == 'modelnet'):
-        from datasets.modelnet import get_train_datasets, get_test_datasets
-        train_set, val_set = get_train_datasets(config)
-        benchmark_set = get_test_datasets(config)
     else:
-        raise NotImplementedError
+        raise ValueError('Supported dataset: indoor (3DMatch/3DLoMatch)')
 
     return train_set, val_set, benchmark_set
 
@@ -306,24 +297,3 @@ def get_dataloader(dataset, batch_size=1, num_workers=4, shuffle=True, neighborh
         drop_last=False
     )
     return dataloader, neighborhood_limits
-
-
-if __name__ == '__main__':
-    import argparse
-    from easydict import EasyDict as edict
-    from lib.utils import load_config
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, default='../configs/train/indoor.yaml', help='Path to the config file.')
-    args = parser.parse_args()
-    config = load_config(args.config)
-    config['snapshot_dir'] = 'snapshot/%s' % config['exp_dir']
-    config['tboard_dir'] = 'snapshot/%s/tensorboard' % config['exp_dir']
-    config['save_dir'] = 'snapshot/%s/checkpoints' % config['exp_dir']
-    config = edict(config)
-    # info_train = load_obj(config.train_info)
-    info_val = load_obj(config.val_info)
-    val_set = IndoorDataset(info_val, config, data_augmentation=False)
-    dataloader = torch.utils.data.DataLoader(val_set, batch_size=1, shuffle=False, num_workers=4, drop_last=False)
-    for data in dataloader:
-        break

@@ -16,41 +16,31 @@ venv/
 /data/
 /weights/
 /dump/
+/logs/
+/runs/
+/artifacts/
 *.zip
 *.tar
 *.tar.gz
 *.pt
 *.pth
 *.ckpt
+*.npz
+*.log
+*.out
+*.err
+!configs/benchmarks/**/gt.log
+/benchmarks/*
+!/benchmarks/results.json
+!/benchmarks/README.md
 /src.ply
 /tgt.ply
 
-# Local credentials, editor state and the separate Overleaf checkout
+# Local credentials and editor state
 .env
 .env.*
 !.env.example
 /.cursor/
 /.deputydev/
 /.vscode/
-/62ecbdce378abd546f3f25ad/
 /.idea/
-
-# Existing repository build outputs
-# Build and Release Folders
-bin-debug/
-bin-release/
-[Oo]bj/
-[Bb]in/
-
-# Other files and folders
-.settings/
-
-# Executables
-*.swf
-*.air
-*.ipa
-*.apk
-
-# Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
-# should NOT be excluded as they contain compiler settings and other important
-# information for Eclipse / Flash Builder.

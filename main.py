@@ -29,7 +29,11 @@ def main():
                         help='Replace this fraction of training pairs with two generated views of one cloud.')
     parser.add_argument('--self-view-crop', action='store_true', default=None)
     parser.add_argument('--self-view-overlap-weight', dest='w_self_view_overlap', type=float)
-    parser.add_argument('--pose-teacher', choices=('least_squares', 'consensus'))
+    parser.add_argument('--self-view-overlap-range', nargs=2, type=float, metavar=('MIN', 'MAX'),
+                        help='Control shared/smaller overlap for generated crops only; requires --self-view-crop.')
+    parser.add_argument('--self-view-unmatched-samples', type=int,
+                        help='Additional non-overlapping generated points used as contrastive negatives.')
+    parser.add_argument('--pose-teacher', choices=('least_squares', 'consensus', 'fpfh'))
     parser.add_argument('--neighbor-backend', dest='gmm_neighbor_backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--self-transport-prior', choices=('uniform','overlap'))
     parser.add_argument('--registration-readout',choices=('legacy','conditional'))
@@ -38,11 +42,14 @@ def main():
     args = parser.parse_args()
     config = EasyDict(load_config(args.config))
     config.training_regime = config.get('training_regime', 'unsupervised')
+    if config.dataset != 'indoor':
+        raise ValueError('Supported dataset: indoor (3DMatch/3DLoMatch)')
     if config.training_regime not in ('unsupervised', 'supervised_legacy'):
         raise ValueError('training_regime must be unsupervised or explicitly supervised_legacy')
     for name in ('root', 'mode', 'pretrain', 'attention_backend', 'backbone', 'max_input_points', 'max_train_seconds',
                  'self_view_probability', 'gmm_neighbor_backend', 'self_transport_prior','registration_readout',
-                 'self_view_crop', 'w_self_view_overlap', 'pose_teacher'):
+                 'self_view_crop', 'w_self_view_overlap', 'pose_teacher',
+                 'self_view_overlap_range', 'self_view_unmatched_samples'):
         value = getattr(args, name)
         if value is not None:
             config[name] = value
@@ -72,6 +79,8 @@ def main():
 
     config.architecture = architectures[config.dataset]
     unsupervised = config.get('training_regime', 'supervised_legacy') == 'unsupervised'
+    if config.mode == 'test' and not unsupervised:
+        raise ValueError('Benchmark evaluation requires an unsupervised checkpoint; use scripts/evaluate_registration.py')
     if unsupervised and config.mode == 'test':
         if config.dataset != 'indoor':
             raise ValueError('The unsupervised correspondence evaluator currently supports 3DMatch/3DLoMatch.')
@@ -130,18 +139,12 @@ def main():
     else:
         from lib.loss import MetricLoss
         config.desc_loss = MetricLoss(config)
-    if config.mode == 'test':
-        from lib.tester import get_trainer
-        trainer = get_trainer(config)
-    else:
-        trainer = UnSupTrainer(config) if unsupervised else Trainer(config)
+    trainer = UnSupTrainer(config) if unsupervised else Trainer(config)
     try:
         if config.mode == 'train':
             trainer.train()
         elif config.mode == 'val':
             trainer.eval()
-        else:
-            trainer.test()
     finally:
         trainer.writer.close()
         trainer.logger.close()

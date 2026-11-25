@@ -94,42 +94,6 @@ def gmm_params(gamma, pts, return_sigma=False):
     return pi, mu
 
 
-def query_ball_point(radius, nsample, xyz, new_xyz, itself_indices=None):
-    """ Grouping layer in PointNet++.
-
-    Inputs:
-        radius: local region radius
-        nsample: max sample number in local region
-        xyz: all points, (B, N, C)
-        new_xyz: query points, (B, S, C)
-        itself_indices (Optional): Indices of new_xyz into xyz (B, S).
-          Used to try and prevent grouping the point itself into the neighborhood.
-          If there is insufficient points in the neighborhood, or if left is none, the resulting cluster will
-          still contain the center point.
-    Returns:
-        group_idx: grouped points index, [B, S, nsample]
-    """
-    device = xyz.device
-    B, N, C = xyz.shape
-    _, S, _ = new_xyz.shape
-    group_idx = torch.arange(N, dtype=torch.long).to(device).view(1, 1, N).repeat([B, S, 1])  # (B, S, N)
-    sqrdists = torch.cdist(new_xyz, xyz)
-
-    if itself_indices is not None:
-        # Remove indices of the center points so that it will not be chosen
-        batch_indices = torch.arange(B, dtype=torch.long).to(device)[:, None].repeat(1, S)  # (B, S)
-        row_indices = torch.arange(S, dtype=torch.long).to(device)[None, :].repeat(B, 1)  # (B, S)
-        group_idx[batch_indices, row_indices, itself_indices] = N
-
-    group_idx[sqrdists > radius ** 2] = N
-    group_idx = group_idx.sort(dim=-1)[0][:, :, :nsample]
-    if itself_indices is not None:
-        group_first = itself_indices[:, :, None].repeat([1, 1, nsample])
-    else:
-        group_first = group_idx[:, :, 0].view(B, S, 1).repeat([1, 1, nsample])
-    mask = group_idx == N
-    group_idx[mask] = group_first[mask]
-    return group_idx.clip(min=0, max=N)
 
 
 def angle_difference(src_feats, dst_feats):
@@ -260,69 +224,6 @@ def dense_fogmm(xyz, pi, feat_list, w_xyz, w_list, dtype_list, n_clus=20, iters=
     return cts_xyz, cts_list, qi
 
 
-def sinkhorn_rpm(log_alpha, n_iters: int = 5, slack: bool = True, eps: float = -1) -> torch.Tensor:
-    """ Run sinkhorn iterations to generate a near doubly stochastic matrix, where each row or column sum to <=1
-
-    Args:
-        log_alpha: log of positive matrix to apply sinkhorn normalization (B, J, K)
-        n_iters (int): Number of normalization iterations
-        slack (bool): Whether to include slack row and column
-        eps: eps for early termination (Used only for handcrafted RPM). Set to negative to disable.
-
-    Returns:
-        log(perm_matrix): Doubly stochastic matrix (B, J, K)
-
-    Modified from original source taken from:
-        Learning Latent Permutations with Gumbel-Sinkhorn Networks
-        https://github.com/HeddaCohenIndelman/Learning-Gumbel-Sinkhorn-Permutations-w-Pytorch
-    """
-
-    # Sinkhorn iterations
-    prev_alpha = None
-    if slack:
-        zero_pad = nn.ZeroPad2d((0, 1, 0, 1))
-        log_alpha_padded = zero_pad(log_alpha[:, None, :, :])
-
-        log_alpha_padded = torch.squeeze(log_alpha_padded, dim=1)
-
-        for i in range(n_iters):
-            # Row normalization
-            log_alpha_padded = torch.cat((
-                log_alpha_padded[:, :-1, :] - (torch.logsumexp(log_alpha_padded[:, :-1, :], dim=2, keepdim=True)),
-                log_alpha_padded[:, -1, None, :]),  # Don't normalize last row
-                dim=1)
-            log_alpha_padded = torch.nan_to_num(log_alpha_padded, nan=0.0)
-            # Column normalization
-            log_alpha_padded = torch.cat((
-                log_alpha_padded[:, :, :-1] - (torch.logsumexp(log_alpha_padded[:, :, :-1], dim=1, keepdim=True)),
-                log_alpha_padded[:, :, -1, None]),  # Don't normalize last column
-                dim=2)
-            log_alpha_padded = torch.nan_to_num(log_alpha_padded, nan=0.0)
-            if eps > 0:
-                if prev_alpha is not None:
-                    abs_dev = torch.abs(torch.exp(log_alpha_padded[:, :-1, :-1]) - prev_alpha)
-                    if torch.max(torch.sum(abs_dev, dim=[1, 2])) < eps:
-                        break
-                prev_alpha = torch.exp(log_alpha_padded[:, :-1, :-1]).clone()
-
-        log_alpha = log_alpha_padded[:, :-1, :-1]
-    else:
-        for i in range(n_iters):
-            # Row normalization (i.e. each row sum to 1)
-            log_alpha = log_alpha - (torch.logsumexp(log_alpha, dim=2, keepdim=True))
-            log_alpha = torch.nan_to_num(log_alpha, nan=0.0)
-            # Column normalization (i.e. each column sum to 1)
-            log_alpha = log_alpha - (torch.logsumexp(log_alpha, dim=1, keepdim=True))
-            log_alpha = torch.nan_to_num(log_alpha, nan=0.0)
-
-            if eps > 0:
-                if prev_alpha is not None:
-                    abs_dev = torch.abs(torch.exp(log_alpha) - prev_alpha)
-                    if torch.max(torch.sum(abs_dev, dim=[1, 2])) < eps:
-                        break
-                prev_alpha = torch.exp(log_alpha).clone()
-
-    return log_alpha
 
 
 
@@ -372,12 +273,3 @@ def pool_superpoints(points, features, scores, labels):
     centers = points.new_zeros(count, points.shape[1]).index_add_(0, inverse, points * weights[:, None])
     pooled = features.new_zeros(count, features.shape[1]).index_add_(0, inverse, features * weights[:, None])
     return centers, pooled
-
-
-def lbids2onehot(src_spt_ids, tgt_spt_ids):
-    # Convert label indices to one-hot vectors
-    num_classes = max(src_spt_ids.max().item() + 1, tgt_spt_ids.max().item() + 1) # Determine the number of classes
-    src_spt_labels = torch.nn.functional.one_hot(src_spt_ids, num_classes).float()
-    tgt_spt_labels = torch.nn.functional.one_hot(tgt_spt_ids, num_classes).float()
-
-    return src_spt_labels, tgt_spt_labels

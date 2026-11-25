@@ -135,7 +135,7 @@ dataset:
   max_input_points: 0
   dataset: indoor
   benchmark: 3DMatch
-  root: /data/disk1/data/3DMatch/voxel_002_ocf
+  root: data/3dmatch_voxel_002
   pointcloud_suffix: .npy
   prevoxelized_input: true
   batch_size: 1
@@ -144,7 +144,3 @@ dataset:
   train_info: configs/indoor/train_info.pkl
   val_info: configs/indoor/val_info.pkl
   registration_patch_size: 64
-demo:
-  src_pcd: assets/cloud_bin_21.pth
-  tgt_pcd: assets/cloud_bin_34.pth
-  n_points: 1000

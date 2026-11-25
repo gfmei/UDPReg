@@ -1,6 +1,6 @@
 """Unsupervised local distribution, reliable matching and descriptor objectives.
 
-Method source: 62ecbdce378abd546f3f25ad/sections/method.tex.
+Method source: Unsupervised Deep Probabilistic Approach for Partial Point Cloud Registration (CVPR 2023).
 Only the network's own distribution matching estimates the inter-cloud pose.
 """
 
@@ -20,6 +20,9 @@ class UnsupervisedDistributionLoss(nn.Module):
         self.temperature = config.get('contrastive_temperature', .1)
         if config.get('self_transport_prior','uniform') not in ('uniform','overlap'):
             raise ValueError('self_transport_prior must be uniform or overlap')
+        negatives = config.get('self_view_unmatched_samples', 0)
+        if not isinstance(negatives, int) or negatives < 0:
+            raise ValueError('self_view_unmatched_samples must be a nonnegative integer')
         if (not 0 < self.temperature < float('inf') or
                 not 0 < config.get('self_view_temperature', self.temperature) < float('inf') or
                 config.get('feature_regularization_points', 2048) < 2 or
@@ -104,11 +107,29 @@ class UnsupervisedDistributionLoss(nn.Module):
         scores = a @ b.T / temperature
         positive = torch.arange(count, device=scores.device)
         radius = self.config.get('self_view_exclusion_radius', .1)
-        forward = spatial_infonce(scores, positive, target['points'][target_ids], radius)
-        backward = spatial_infonce(scores.T, positive, source['points'][source_ids], radius)
+        forward_scores, backward_scores = scores, scores.T
+        source_candidates, target_candidates = source_ids, target_ids
+        negative_budget = self.config.get('self_view_unmatched_samples', 0)
+        if negative_budget and output.get('self_view_pairs') is not None:
+            candidates = []
+            for column, side in enumerate(('source', 'target')):
+                unmatched = torch.ones(len(output[side]['features']), dtype=torch.bool, device=pairs.device)
+                # Exclude every shared identity, including unsampled positives.
+                unmatched[pairs[:, column]] = False
+                available = unmatched.nonzero(as_tuple=True)[0]
+                chosen = torch.linspace(0, max(0, len(available) - 1), min(negative_budget, len(available)),
+                                        device=pairs.device).long()
+                candidates.append(available[chosen])
+            source_negative, target_negative = candidates
+            source_candidates = torch.cat((source_ids, source_negative))
+            target_candidates = torch.cat((target_ids, target_negative))
+            forward_scores = torch.cat((scores, a @ target['features'][target_negative].float().T / temperature), -1)
+            backward_scores = torch.cat((scores.T, b @ source['features'][source_negative].float().T / temperature), -1)
+        forward = spatial_infonce(forward_scores, positive, target['points'][target_candidates], radius)
+        backward = spatial_infonce(backward_scores, positive, source['points'][source_candidates], radius)
         with torch.no_grad():
-            nearest = scores.argmax(-1)
-            displacement = target['points'][target_ids[nearest]] - target['points'][target_ids]
+            nearest = forward_scores.argmax(-1)
+            displacement = target['points'][target_candidates[nearest]] - target['points'][target_ids]
             repeatability = (displacement.square().sum(-1) <= radius ** 2).float().mean()
             positive_cosine = scores.diagonal().mean() * temperature
         return (forward.mean() + backward.mean()) / 2, scores.new_tensor(1.), repeatability, positive_cosine

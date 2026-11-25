@@ -41,6 +41,10 @@ def evaluate(args):
     if getattr(args,'partial_views',False):
         config.self_view_crop=True
         config.augmentation_seed=args.seed
+    if getattr(args, 'overlap_range', None) is not None:
+        config.self_view_crop = True
+        config.augmentation_seed = args.seed
+        config.self_view_overlap_range = args.overlap_range
     config.architecture = architectures[config.dataset]
     if args.root:
         config.root = args.root
@@ -98,12 +102,15 @@ def evaluate(args):
                 modes=('legacy','conditional') if args.matching_mode=='all' else (args.matching_mode,)
                 rows[-1]['matching']={mode:score_generated_matching(model,output,mode,1000,args.seed+index,generated_pairs)
                                       for mode in modes}
-            rows[-1].update(target_points=len(target['points']), shared_points=len(source_ids))
+            rows[-1].update(target_points=len(target['points']), shared_points=len(source_ids),
+                shared_fraction_of_smaller=len(source_ids) / min(len(source['points']), len(target['points'])))
     summary = dict(checkpoint=str(args.checkpoint.resolve()), pairs=len(rows), seed=args.seed,
         scope='Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy',
         real_annotations_used=False, augmentation_metadata_used_for_inference=False,
         full_benchmark=False, input_voxel_size_m=config.input_voxel_size, input_point_count_cap=None,
         generated_partial_views=config.get('self_view_crop',False),
+        generated_overlap_range=config.get('self_view_overlap_range'),
+        mean_shared_fraction_of_smaller=float(np.mean([row['shared_fraction_of_smaller'] for row in rows])),
         augmentation_seed=config.get('augmentation_seed'),
         pose_teacher=config.get('pose_teacher','least_squares'),
         neighbor_backend=model.posterior.neighbor_backend,
@@ -140,6 +147,7 @@ def main():
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--matching-mode',choices=('legacy','conditional','all'))
     parser.add_argument('--partial-views',action='store_true')
+    parser.add_argument('--overlap-range', nargs=2, type=float, metavar=('MIN', 'MAX'))
     parser.add_argument('--max-pairs', type=int, default=16)
     parser.add_argument('--seed', type=int, default=17)
     parser.add_argument('--workers', type=int, default=4)

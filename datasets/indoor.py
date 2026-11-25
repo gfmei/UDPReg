@@ -41,6 +41,11 @@ class IndoorDataset(Dataset):
             raise ValueError('self_view_probability must be between zero and one')
         if self.self_view_probability and not self.unsupervised:
             raise ValueError('Self-generated views are available only in the unsupervised path')
+        overlap_range = config.get('self_view_overlap_range')
+        if overlap_range is not None:
+            if (len(overlap_range) != 2 or not 0 < overlap_range[0] <= overlap_range[1] <= 1 or
+                    not config.get('self_view_crop', False)):
+                raise ValueError('self_view_overlap_range needs crop mode and 0 < min <= max <= 1')
 
         self.rot_factor = 1.
         self.augment_noise = config.augment_noise
@@ -125,7 +130,8 @@ class IndoorDataset(Dataset):
         if self_view and self.config.get('self_view_crop', False):
             from datasets.generated_views import partial_views
             src_pcd, tgt_pcd, generated_pairs = partial_views(src_pcd,
-                self.config.get('self_view_crop_min', .45), self.config.get('self_view_crop_max', .8))
+                self.config.get('self_view_crop_min', .45), self.config.get('self_view_crop_max', .8),
+                overlap_range=self.config.get('self_view_overlap_range'))
 
         # add gaussian noise
         if self.data_augmentation:

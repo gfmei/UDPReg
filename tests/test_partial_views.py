@@ -15,6 +15,51 @@ from tests.test_unsupervised import setup_model
 
 
 class PartialViewTests(unittest.TestCase):
+    def test_controlled_crops_cover_hard_overlap_and_scale_with_cloud_size(self):
+        for count in (2000, 10000):
+            points = np.random.default_rng(41).normal(size=(count, 3)).astype(np.float32)
+            for ratio in (.1, .3, .5, .8, 1.):
+                np.random.seed(23)
+                source, target, pairs = partial_views(points, overlap_range=(ratio, ratio))
+                self.assertAlmostEqual(len(pairs) / min(len(source), len(target)), ratio,
+                                       delta=1 / min(len(source), len(target)))
+                self.assertTrue(.45 * count <= len(source) <= .8 * count)
+                self.assertTrue(.45 * count <= len(target) <= .8 * count)
+                np.testing.assert_array_equal(source[pairs[:, 0]], target[pairs[:, 1]])
+
+    def test_controlled_crops_reject_invalid_or_impossible_bounds(self):
+        points = np.ones((2000, 3), dtype=np.float32)
+        for bounds in ((0., .5), (.7, .3), (.5, 1.1)):
+            with self.assertRaises(ValueError):
+                partial_views(points, overlap_range=bounds)
+        with self.assertRaises(ValueError):
+            partial_views(points[:40], overlap_range=(.1, .1))
+        with self.assertRaises(ValueError):
+            partial_views(points, .8, .9, overlap_range=(.1, .1))
+
+    def test_unmatched_negatives_receive_repulsive_gradients_with_spatial_mask(self):
+        # Two shared positives plus an identical-descriptor distractor, far
+        # from its corresponding positive in the reference cloud's own frame.
+        source = torch.eye(3, requires_grad=True)
+        target = torch.tensor([[1., 0., 0.], [0., 1., 0.], [1., 0., 0.]], requires_grad=True)
+        points = torch.tensor([[0., 0., 0.], [1., 0., 0.], [2., 0., 0.]])
+        output = dict(self_view=True, self_view_pairs=torch.tensor([[0, 0], [1, 1]]),
+            source=dict(features=source, points=points), target=dict(features=target, points=points))
+        original = UnsupervisedDistributionLoss({}).self_view_loss(output)[0]
+        objective = UnsupervisedDistributionLoss({'self_view_unmatched_samples': 256})
+        loss = objective.self_view_loss(output)[0]
+        self.assertGreater(float(loss), float(original))
+        loss.backward()
+        self.assertGreater(float(target.grad[2, 0]), 0.)
+        self.assertTrue(torch.isfinite(source.grad).all())
+        # Near-duplicate geometry must not be turned into a false negative.
+        output['target']['points'] = points.clone()
+        output['target']['points'][2] = points[0]
+        near_loss = objective.self_view_loss(output)[0]
+        self.assertLess(float(near_loss), float(loss))
+        with self.assertRaises(ValueError):
+            UnsupervisedDistributionLoss({'self_view_unmatched_samples': -1})
+
     def test_crops_preserve_known_shared_identities_without_fixed_count_cap(self):
         np.random.seed(12)
         points = np.random.randn(1000, 3).astype(np.float32)
@@ -50,7 +95,8 @@ class PartialViewTests(unittest.TestCase):
         cfg = config()
         cfg.update(training_regime='unsupervised', backbone='spconv', self_view_probability=1.,
                    self_view_crop=True, input_voxel_size=0., prevoxelized_input=False,
-                   pointcloud_suffix='.pth', max_input_points=0, augment_noise=0., augmentation_seed=33)
+                   pointcloud_suffix='.pth', max_input_points=0, augment_noise=0., augmentation_seed=33,
+                   self_view_overlap_range=(.4, .4))
         with tempfile.TemporaryDirectory() as folder:
             cfg.root = folder
             torch.save(np.random.default_rng(21).normal(size=(200, 3)).astype(np.float32), Path(folder)/'a.pth')

@@ -1,8 +1,3 @@
 -r requirements.txt
-# Registration evaluation, visualization and the optional KITTI/ModelNet loaders.
+# Registration evaluation and optional FPFH correspondence proposals.
 open3d>=0.18
-h5py
-torchvision
-coloredlogs
-GitPython
-matplotlib

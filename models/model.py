@@ -1,6 +1,6 @@
 """Unsupervised UDPReg: learned sparse posteriors in geometry/feature space.
 
-The method follows sections/method.tex in 62ecbdce378abd546f3f25ad. No real
+The method follows the UDPReg probabilistic consistency framework. No real
 pose, overlap annotation or correspondence annotation enters this module.
 """
 
@@ -20,8 +20,8 @@ class UDPReg(nn.Module):
     def __init__(self, config, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.config = config
-        if config.get('pose_teacher', 'least_squares') not in ('least_squares', 'consensus'):
-            raise ValueError('pose_teacher must be least_squares or consensus')
+        if config.get('pose_teacher', 'least_squares') not in ('least_squares', 'consensus', 'fpfh'):
+            raise ValueError('pose_teacher must be least_squares, consensus or fpfh')
         if (config.get('pose_min_inliers', 6) < 3 or config.get('pose_hypotheses', 8) < 1 or
                 config.get('pose_refinement_steps', 3) < 1 or config.get('estimated_pose_radius', .3) <= 0 or
                 not 0 < config.get('pose_min_inlier_fraction', .3) <= 1):
@@ -64,7 +64,18 @@ class UDPReg(nn.Module):
                 pairs, confidence = component_matches(transport, self.config.get('component_match_threshold', .1),
                                                        self.config.get('max_component_matches', 128))
                 pose_pairs, pose_confidence = pairs, confidence
-                if self.config.get('pose_teacher', 'least_squares') == 'consensus':
+                if self.config.get('pose_teacher', 'least_squares') == 'fpfh':
+                    from lib.fpfh import fpfh_pose, matched_components
+                    estimate, accepted = fpfh_pose(source['points'], target['points'], self.config)
+                    pose = torch.as_tensor(estimate, device=points.device, dtype=torch.float32)
+                    pose_pairs, pose_confidence = matched_components(source['centers'], target['centers'],
+                        pose, self.config.get('estimated_pose_radius', .3))
+                    active = (source['mass'][pose_pairs[:, 0]] > 1e-8) & (target['mass'][pose_pairs[:, 1]] > 1e-8)
+                    pose_pairs, pose_confidence = pose_pairs[active], pose_confidence[active]
+                    valid = points.new_tensor(accepted and len(pose_pairs) >= 3, dtype=torch.bool)
+                    if not accepted:
+                        pose_pairs, pose_confidence = pose_pairs[:0], pose_confidence[:0]
+                elif self.config.get('pose_teacher', 'least_squares') == 'consensus':
                     pose, valid, pose_pairs, pose_confidence = consensus_pose(
                         source['centers'], target['centers'], pairs, confidence, self.config)
                 else:

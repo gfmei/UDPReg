@@ -34,6 +34,8 @@ def main():
     parser.add_argument('--self-view-unmatched-samples', type=int,
                         help='Additional non-overlapping generated points used as contrastive negatives.')
     parser.add_argument('--pose-teacher', choices=('least_squares', 'consensus', 'fpfh'))
+    parser.add_argument('--superpoint-weight', dest='w_superpoint_consistency', type=float)
+    parser.add_argument('--superpoint-matching', action='store_true', default=None)
     parser.add_argument('--neighbor-backend', dest='gmm_neighbor_backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--self-transport-prior', choices=('uniform','overlap'))
     parser.add_argument('--registration-readout',choices=('legacy','conditional'))
@@ -49,7 +51,8 @@ def main():
     for name in ('root', 'mode', 'pretrain', 'attention_backend', 'backbone', 'max_input_points', 'max_train_seconds',
                  'self_view_probability', 'gmm_neighbor_backend', 'self_transport_prior','registration_readout',
                  'self_view_crop', 'w_self_view_overlap', 'pose_teacher',
-                 'self_view_overlap_range', 'self_view_unmatched_samples'):
+                 'self_view_overlap_range', 'self_view_unmatched_samples',
+                 'w_superpoint_consistency', 'superpoint_matching'):
         value = getattr(args, name)
         if value is not None:
             config[name] = value
@@ -94,6 +97,7 @@ def main():
             gmm_k=config.gmm_knn_k, gmm_window=config.gmm_candidate_window, gmm_iterations=config.gmm_iterations,
             no_amp=not config.get('amp', True), config_overrides={'backbone': config.backbone,
                 'gmm_neighbor_backend':config.get('gmm_neighbor_backend','auto'),
+                'superpoint_matching':config.get('superpoint_matching',False),
                 'registration_readout':config.get('registration_readout','legacy')})
         evaluate(evaluation)
         return

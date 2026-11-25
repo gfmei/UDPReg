@@ -18,6 +18,8 @@ class UnsupervisedDistributionLoss(nn.Module):
         super().__init__()
         self.config = config
         self.temperature = config.get('contrastive_temperature', .1)
+        if not 0 <= config.get('w_superpoint_consistency', 0.) < float('inf'):
+            raise ValueError('Superpoint consistency weight must be finite and nonnegative')
         if config.get('self_transport_prior','uniform') not in ('uniform','overlap'):
             raise ValueError('self_transport_prior must be uniform or overlap')
         negatives = config.get('self_view_unmatched_samples', 0)
@@ -222,7 +224,16 @@ class UnsupervisedDistributionLoss(nn.Module):
                 + self.config.get('w_feature_covariance', .01) * covariance)
         loss = loss + self.config.get('w_self_view', .5) * view_loss
         loss = loss + self.config.get('w_self_view_overlap', 0.) * view_overlap
+        superpoint_loss = loss.new_zeros(())
+        superpoint_coverage = superpoint_groups = superpoint_loss
+        if self.config.get('w_superpoint_consistency', 0.) > 0:
+            from lib.superpoints import consistency
+            terms = [consistency(d, self.config) for d in (source, target)]
+            superpoint_loss, superpoint_coverage, superpoint_groups = [sum(t[i] for t in terms) / 2 for i in range(3)]
+            loss = loss + self.config['w_superpoint_consistency'] * superpoint_loss
         return dict(loss=loss, self_consistency=self_consistency, cross_consistency=cross_consistency,
+            superpoint_consistency=superpoint_loss, superpoint_coverage=superpoint_coverage,
+            superpoint_groups=superpoint_groups,
             local_contrastive=local, estimated_pose_valid=output['pose_valid'].float(),
             cross_pseudo=cross_pseudo, feature_variance=variance, feature_covariance=covariance,
             pseudo_match_fraction=pseudo_fraction, pseudo_match_confidence=pseudo_confidence,

@@ -83,7 +83,9 @@ def evaluate(args):
         config.gmm_neighbor_backend=args.neighbor_backend
     if getattr(args,'registration_readout',None):
         config.registration_readout=args.registration_readout
-    config.update(mode='val', compute_superpoints=False, max_input_points=0)
+    if getattr(args, 'superpoint_matching', None) is not None:
+        config.superpoint_matching = args.superpoint_matching
+    config.update(mode='val', compute_superpoints=False, w_superpoint_consistency=0., max_input_points=0)
     if args.root:
         config.root = args.root
     config.architecture = architectures[config.dataset]
@@ -280,6 +282,7 @@ def evaluate(args):
         gmm_settings=(dict(total_components=config.n_clu, outlier_component=True, learned_posterior=True,
                           posterior=model.posterior.mode, radius_m=model.posterior.radius,
                           registration_readout=config.get('registration_readout','legacy'),
+                          superpoint_matching=config.get('superpoint_matching', False),
                           pose_teacher=config.get('pose_teacher','least_squares'),
                           neighbor_backend=model.posterior.neighbor_backend,
                           exact_max_centers=model.posterior.exact_max_centers,
@@ -317,6 +320,7 @@ def main():
     parser.add_argument('--root')
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--registration-readout',choices=('legacy','conditional'))
+    parser.add_argument('--superpoint-matching', action='store_true', default=None)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--benchmark', choices=('3DMatch', '3DLoMatch'), default='3DMatch')
     parser.add_argument('--method', choices=('udp', 'points', 'gmm'))

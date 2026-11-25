@@ -11,11 +11,9 @@ import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
 
-from segmentator import segment_point
 from torch.utils.data import Dataset
 
-from lib.pointcloud import as_numpy, estimate_normals, point_correspondences, radius_graph, voxel_downsample
-from lib.utils import normal_redirect
+from lib.pointcloud import as_numpy, point_correspondences, voxel_downsample
 
 
 class IndoorDataset(Dataset):
@@ -67,8 +65,11 @@ class IndoorDataset(Dataset):
         # view point
         self.view_point = np.array([0., 0., 0.])
         self.voxel_size = config.voxel_size
-        self.compute_superpoints = config.get('compute_superpoints',
-            config.get('mode', 'train') == 'test' and config.get('registration_method', 'gmm') == 'superpoints')
+        self.compute_superpoints = bool(config.get('compute_superpoints', False) or
+            config.get('superpoint_matching', False) or config.get('w_superpoint_consistency', 0) > 0)
+        if self.compute_superpoints:
+            from datasets.superpoints import SuperpointCache
+            self.superpoint_cache = SuperpointCache(config)
 
     def __len__(self):
         return len(self.infos['src'])
@@ -82,6 +83,13 @@ class IndoorDataset(Dataset):
         if self.input_voxel_size and not self.prevoxelized:
             points = voxel_downsample(points, self.input_voxel_size, method=self.input_voxel_method)
         return points
+
+    def _superpoints(self, relative, points):
+        if not self.compute_superpoints:
+            return np.full(len(points), -1, dtype=np.int64)
+        path = (Path(self.base_dir) / relative).with_suffix(self.pointcloud_suffix)
+        stat = path.stat()
+        return self.superpoint_cache.labels((str(path), stat.st_mtime_ns, stat.st_size), points)
 
     def __getitem__(self, item):
         seed = self.config.get('augmentation_seed')
@@ -115,23 +123,29 @@ class IndoorDataset(Dataset):
         tgt_pcd = src_pcd.copy() if self_view else self._load_cloud(self.infos['tgt'][item])
         if not len(src_pcd) or not len(tgt_pcd):
             raise ValueError(f'empty point cloud in pair {item}: {src_path}, {tgt_path}')
+        src_spt_ids = self._superpoints(self.infos['src'][item], src_pcd)
+        tgt_spt_ids = src_spt_ids.copy() if self_view else self._superpoints(self.infos['tgt'][item], tgt_pcd)
 
         # if we get too many points, we do some downsampling
         if self.max_points and src_pcd.shape[0] > self.max_points:
             idx = np.random.permutation(src_pcd.shape[0])[:self.max_points]
             src_pcd = src_pcd[idx]
+            src_spt_ids = src_spt_ids[idx]
             if self_view:
                 tgt_pcd = tgt_pcd[idx]
+                tgt_spt_ids = tgt_spt_ids[idx]
         if not self_view and self.max_points and tgt_pcd.shape[0] > self.max_points:
             idx = np.random.permutation(tgt_pcd.shape[0])[:self.max_points]
             tgt_pcd = tgt_pcd[idx]
+            tgt_spt_ids = tgt_spt_ids[idx]
 
         generated_pairs = None
         if self_view and self.config.get('self_view_crop', False):
             from datasets.generated_views import partial_views
-            src_pcd, tgt_pcd, generated_pairs = partial_views(src_pcd,
+            src_pcd, tgt_pcd, generated_pairs, src_ids, tgt_ids = partial_views(src_pcd,
                 self.config.get('self_view_crop_min', .45), self.config.get('self_view_crop_max', .8),
-                overlap_range=self.config.get('self_view_overlap_range'))
+                overlap_range=self.config.get('self_view_overlap_range'), return_indices=True)
+            src_spt_ids, tgt_spt_ids = src_spt_ids[src_ids], tgt_spt_ids[tgt_ids]
 
         # add gaussian noise
         if self.data_augmentation:
@@ -165,22 +179,9 @@ class IndoorDataset(Dataset):
         tgt_feats = np.ones_like(tgt_pcd[:, :1]).astype(np.float32)
         rot = rot.astype(np.float32)
         trans = trans.astype(np.float32)
-        if self.compute_superpoints:
-            src_normals = torch.from_numpy(normal_redirect(src_pcd, estimate_normals(src_pcd),
-                                                           view_point=src_pcd.mean(0))).float()
-            tgt_normals = torch.from_numpy(normal_redirect(tgt_pcd, estimate_normals(tgt_pcd),
-                                                           view_point=tgt_pcd.mean(0))).float()
         src_pcd = torch.from_numpy(src_pcd).float()
         tgt_pcd = torch.from_numpy(tgt_pcd).float()
-        if self.compute_superpoints:
-            src_spt_ids = segment_point(src_pcd, src_normals, radius_graph(src_pcd, self.voxel_size).T,
-                                         kThresh=0.005, segMinVerts=64)
-            tgt_spt_ids = segment_point(tgt_pcd, tgt_normals, radius_graph(tgt_pcd, self.voxel_size).T,
-                                         kThresh=0.005, segMinVerts=64)
-        else:
-            # Training/validation losses do not use superpoints.
-            src_spt_ids = torch.zeros(len(src_pcd), dtype=torch.long)
-            tgt_spt_ids = torch.zeros(len(tgt_pcd), dtype=torch.long)
+        src_spt_ids, tgt_spt_ids = torch.from_numpy(src_spt_ids), torch.from_numpy(tgt_spt_ids)
 
         result = (src_pcd, tgt_pcd, src_feats, tgt_feats, rot, trans, correspondences, src_pcd, tgt_pcd,
                   src_spt_ids, tgt_spt_ids, torch.ones(1))

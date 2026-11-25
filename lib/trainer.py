@@ -353,6 +353,7 @@ class UnSupTrainer(Trainer):
                                     'pseudo_match_fraction', 'pseudo_match_confidence',
                                     'self_view_loss', 'self_view_active', 'self_view_repeatability',
                                     'self_view_positive_cosine', 'self_view_overlap',
+                                    'superpoint_consistency', 'superpoint_coverage', 'superpoint_groups',
                                     'local_multiple_candidates', 'self_marginal_residual')}
 
     def inference_one_batch(self, inputs, phase):

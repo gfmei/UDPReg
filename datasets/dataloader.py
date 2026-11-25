@@ -34,7 +34,6 @@ def collate_fn_descriptor(list_data, config, neighborhood_limits):
     batched_features_list = []
     batched_lengths_list = []
     batched_spt_list = []
-    batched_sptlen_list = []
     if len(list_data) != 1:
         raise ValueError('UDPReg processes one registration pair per batch; use batch_size=1')
 
@@ -67,8 +66,6 @@ def collate_fn_descriptor(list_data, config, neighborhood_limits):
         batched_lengths_list.append(len(tgt_pcd))
         batched_spt_list.append(src_spt_ids)
         batched_spt_list.append(tgt_spt_ids)
-        # batched_sptlen_list.append(len(src_spt_ids))
-        # batched_sptlen_list.append(len(tgt_spt_ids))
 
     batched_features = torch.from_numpy(np.concatenate(batched_features_list, axis=0))
     batched_points = torch.from_numpy(np.concatenate(batched_points_list, axis=0))
@@ -91,8 +88,6 @@ def collate_fn_descriptor(list_data, config, neighborhood_limits):
             for key in ('rot', 'trans', 'correspondences'):
                 inputs.pop(key, None)
         return inputs
-    # batched_spt_lengths = torch.from_numpy(np.array(batched_sptlen_list)).int()
-
     # Starting radius of convolutions
     r_normal = config.first_subsampling_dl * config.conv_radius
 

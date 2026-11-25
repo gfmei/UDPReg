@@ -17,5 +17,5 @@ RANSAC protocol. The sampler's advantage did not repeat on the second seed's
 
 The existing recipe remains selected. Two augmentation/subset seeds share
 one unsupervised warmstart; these are not independent initialization seeds
-or converged results. FPFH teacher support was added after this study and
-has no benchmark accuracy claim here.
+or converged results. FPFH teacher and superpoint support were added after
+this study and have no benchmark accuracy claim here.

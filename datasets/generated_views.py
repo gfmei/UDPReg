@@ -3,14 +3,15 @@
 import numpy as np
 
 
-def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_range=None):
+def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_range=None,
+                  return_indices=False):
     if not 0 < minimum <= maximum <= 1:
         raise ValueError('Generated-view crop ratios must satisfy 0 < min <= max <= 1')
     count = len(points)
     if not count:
         raise ValueError('Cannot augment an empty cloud')
     if overlap_range is not None:
-        return overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_range)
+        return overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_range, return_indices)
     centered = points - points.mean(0)
     required = min(minimum_shared, count)
     for _ in range(8):
@@ -27,16 +28,18 @@ def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_ra
         shared, source, target = np.intersect1d(*views, assume_unique=True, return_indices=True)
         if len(shared) >= required:
             pairs = np.column_stack((source, target)).astype(np.int64)
-            return points[views[0]].copy(), points[views[1]].copy(), pairs
+            result = (points[views[0]].copy(), points[views[1]].copy(), pairs)
+            return (*result, *views) if return_indices else result
     # A shared half-space guarantees usable identities even for unusually
     # disconnected fragments. No real registration labels are read.
     keep = max(required, int(np.ceil(maximum * count)))
     selected = np.argsort(centered[:, 0], kind='stable')[-keep:]
     pairs = np.column_stack((np.arange(keep), np.arange(keep))).astype(np.int64)
-    return points[selected].copy(), points[selected].copy(), pairs
+    result = (points[selected].copy(), points[selected].copy(), pairs)
+    return (*result, selected, selected) if return_indices else result
 
 
-def overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_range):
+def overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_range, return_indices=False):
     """Crop two projection intervals with a prescribed shared/smaller fraction.
 
     Counts scale with the parent cloud. Identities come from these intervals,
@@ -65,4 +68,5 @@ def overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_r
     if np.random.random() < .5:
         source, target = target, source
     _, a, b = np.intersect1d(source, target, assume_unique=True, return_indices=True)
-    return points[source].copy(), points[target].copy(), np.column_stack((a, b)).astype(np.int64)
+    result = (points[source].copy(), points[target].copy(), np.column_stack((a, b)).astype(np.int64))
+    return (*result, source, target) if return_indices else result

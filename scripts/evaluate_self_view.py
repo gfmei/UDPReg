@@ -36,8 +36,10 @@ def evaluate(args):
     setup_seed(args.seed)
     torch.set_num_threads(4)
     config = EasyDict(load_config(args.config))
-    config.update(training_regime='unsupervised', compute_superpoints=False,
+    config.update(training_regime='unsupervised', compute_superpoints=False, w_superpoint_consistency=0.,
                   self_view_probability=1., max_input_points=0)
+    if getattr(args, 'superpoint_matching', None) is not None:
+        config.superpoint_matching = args.superpoint_matching
     if getattr(args,'partial_views',False):
         config.self_view_crop=True
         config.augmentation_seed=args.seed
@@ -109,6 +111,7 @@ def evaluate(args):
         real_annotations_used=False, augmentation_metadata_used_for_inference=False,
         full_benchmark=False, input_voxel_size_m=config.input_voxel_size, input_point_count_cap=None,
         generated_partial_views=config.get('self_view_crop',False),
+        superpoint_matching=config.get('superpoint_matching',False),
         generated_overlap_range=config.get('self_view_overlap_range'),
         mean_shared_fraction_of_smaller=float(np.mean([row['shared_fraction_of_smaller'] for row in rows])),
         augmentation_seed=config.get('augmentation_seed'),
@@ -147,6 +150,7 @@ def main():
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--matching-mode',choices=('legacy','conditional','all'))
     parser.add_argument('--partial-views',action='store_true')
+    parser.add_argument('--superpoint-matching', action='store_true', default=None)
     parser.add_argument('--overlap-range', nargs=2, type=float, metavar=('MIN', 'MAX'))
     parser.add_argument('--max-pairs', type=int, default=16)
     parser.add_argument('--seed', type=int, default=17)

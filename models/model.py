@@ -41,7 +41,7 @@ class UDPReg(nn.Module):
         # Enforce the boundary for direct inference as well as Trainer calls.
         # Generated-view identity is a loss target, never an encoder input.
         inputs = {key:value for key,value in batch.items()
-                  if key not in ('rot', 'trans', 'correspondences') and not key.startswith('self_view')}
+                  if key not in ('rot', 'trans', 'correspondences', 'spts') and not key.startswith('self_view')}
         return self.encoder(inputs)
 
     def forward(self, batch):
@@ -57,6 +57,12 @@ class UDPReg(nn.Module):
                                              embedding[:split], temperature, self.config, self.posterior)
             target = posterior_distribution(points[split:], features[split:], overlap[split:],
                                              embedding[split:], temperature, self.config, self.posterior)
+            if self.config.get('superpoint_matching', False) or self.config.get('w_superpoint_consistency', 0) > 0:
+                labels = batch.get('spts', [None])[0]
+                if (labels is None or labels.ndim != 1 or len(labels) != len(points) or
+                        labels.dtype not in (torch.int32, torch.int64)):
+                    raise ValueError('Superpoint support needs one geometry-derived integer label per point')
+                source['superpoint_labels'], target['superpoint_labels'] = labels[:split], labels[split:]
             # Matching and pose form the stopped-gradient teacher. Learning
             # gradients pass through predicted posteriors and pooled features.
             with torch.no_grad():
@@ -120,9 +126,6 @@ class UDPReg(nn.Module):
         resulting pairs to OCFNet's correspondence-based RANSAC criterion.
         """
         source, target = output['source'], output['target']
-        patch_size = self.config.get('registration_patch_size', 64)
-        source_index, source_mask, source_weight = self._patches(source, patch_size)
-        target_index, target_mask, target_weight = self._patches(target, patch_size)
         pairs = output['component_matches']
         component_confidence = output['component_confidence']
         readout = self.config.get('registration_readout','legacy')
@@ -132,6 +135,26 @@ class UDPReg(nn.Module):
             transport=gaussian_transport(source,target,self.config,normalize_inliers=True)
             pairs,component_confidence=symmetric_component_matches(transport,
                 self.config.get('component_match_threshold',.1),self.config.get('max_component_matches',128))
+        baseline = self._match_patches(source, target, pairs, component_confidence, readout)
+        if not self.config.get('superpoint_matching', False):
+            return baseline
+        from lib.superpoints import distribution_from_superpoints, merge_correspondences
+        source_groups = distribution_from_superpoints(source, self.config)
+        target_groups = distribution_from_superpoints(target, self.config)
+        if source_groups is None or target_groups is None:
+            return baseline
+        transport = gaussian_transport(source_groups, target_groups, self.config, normalize_inliers=True)
+        group_pairs, confidence = symmetric_component_matches(transport,
+            self.config.get('component_match_threshold', .1), self.config.get('max_component_matches', 128))
+        proposals = self._match_patches(source_groups, target_groups, group_pairs, confidence,
+                                       'conditional', verify_geometry=True)
+        return merge_correspondences(baseline, proposals, len(target['points']))
+
+    @torch.no_grad()
+    def _match_patches(self, source, target, pairs, component_confidence, readout, verify_geometry=False):
+        patch_size = self.config.get('registration_patch_size', 64)
+        source_index, source_mask, source_weight = self._patches(source, patch_size)
+        target_index, target_mask, target_weight = self._patches(target, patch_size)
         device = source['points'].device
         empty = (torch.empty((0, 2), dtype=torch.long, device=device), source['points'].new_empty(0))
         if not len(pairs):
@@ -169,6 +192,9 @@ class UDPReg(nn.Module):
         else:
             keep &= confidence > plan[:, :-1, -1]
             keep &= confidence > plan[:, -1, :-1].gather(-1, column)
+        if verify_geometry:
+            from lib.superpoints import rigid_patch_mask
+            keep = rigid_patch_mask(source['points'][si], target['points'][ti.gather(-1, column)], keep, self.config)
         matches = torch.stack((si[keep], ti.gather(-1, column)[keep]), dim=-1)
         scores = (confidence * component_confidence[valid, None])[keep]
         if not len(matches):

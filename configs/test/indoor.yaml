@@ -144,3 +144,13 @@ dataset:
   train_info: configs/indoor/train_info.pkl
   val_info: configs/indoor/val_info.pkl
   registration_patch_size: 64
+  superpoint_matching: false
+  superpoint_matching_cell_size: 0.2
+  superpoint_max_components: 128
+  superpoint_min_points: 4
+  superpoint_geometry_tolerance: 0.05
+  superpoint_min_correspondences: 4
+  superpoint_min_agreement: 0.6
+  superpoint_graph_radius: 0.06
+  superpoint_normal_radius: 0.1
+  superpoint_cache_size: 64

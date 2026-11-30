@@ -140,6 +140,23 @@ class UnsupervisedRegularizerTests(unittest.TestCase):
         loss.backward()
         self.assertTrue(torch.isfinite(output['source']['overlap'].grad).all())
 
+    def test_disabled_cross_objectives_build_no_teacher_graph(self):
+        from tests.test_unsupervised import setup_model
+        cfg, model, batch = setup_model()
+        cfg.update(w_cross_consistency=0., w_cross_pseudo=0.)
+        objective = UnsupervisedDistributionLoss(cfg)
+        output = model(batch)
+        with patch.object(objective, 'cross_loss', side_effect=AssertionError('disabled cross loss ran')), \
+             patch.object(objective, 'pseudo_loss', side_effect=AssertionError('disabled pseudo loss ran')):
+            stats = objective(output)
+        for key in ('cross_consistency', 'cross_pseudo', 'pseudo_match_fraction', 'pseudo_match_confidence'):
+            self.assertEqual(float(stats[key]), 0.)
+        stats['loss'].backward()
+        gradients = [p.grad for p in model.parameters() if p.grad is not None]
+        self.assertTrue(gradients)
+        self.assertTrue(all(torch.isfinite(gradient).all() for gradient in gradients))
+        self.assertTrue(any(gradient.abs().sum() > 0 for gradient in gradients))
+
 
 if __name__ == '__main__':
     unittest.main()

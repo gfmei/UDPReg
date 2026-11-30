@@ -31,8 +31,6 @@ venv/
 *.err
 !configs/benchmarks/**/gt.log
 /benchmarks/*
-!/benchmarks/results.json
-!/benchmarks/README.md
 /src.ply
 /tgt.ply
 

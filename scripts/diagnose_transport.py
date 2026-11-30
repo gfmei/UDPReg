@@ -13,7 +13,6 @@ from easydict import EasyDict
 import numpy as np
 import torch
 
-from configs.models import architectures
 from datasets.dataloader import collate_fn_descriptor
 from datasets.indoor import IndoorDataset
 from lib.probabilistic import local_teacher
@@ -29,12 +28,11 @@ def diagnose(args):
     torch.set_num_threads(4)
     cfg=EasyDict(load_config(args.config))
     cfg.update(training_regime='unsupervised',compute_superpoints=False,max_input_points=0)
-    cfg.architecture=architectures[cfg.dataset]
     with args.pairs.open('rb') as handle: raw=pickle.load(handle)
     info={key:raw[key][:args.max_pairs] for key in ('src','tgt')}
     dataset=IndoorDataset(info,cfg,data_augmentation=False)
     loader=torch.utils.data.DataLoader(dataset,batch_size=1,num_workers=2,
-        collate_fn=partial(collate_fn_descriptor,config=cfg,neighborhood_limits=[]))
+        collate_fn=partial(collate_fn_descriptor,config=cfg))
     device=torch.device(args.device)
     model=UDPReg(cfg).to(device).eval()
     state=torch.load(args.checkpoint,map_location='cpu',weights_only=False)
@@ -62,8 +60,6 @@ def diagnose(args):
                     result[name]=dict(marginal_residual=float(residual),kl=float(loss))
                 rows.append(result)
     summary=dict(checkpoint=str(args.checkpoint.resolve()),pairs=len(info['src']),
-        real_annotations_used=False,optimizer_updates=0,
-        scope='Same frozen distributions, two row measures; measures transport feasibility, not registration accuracy',
         mean_uniform_residual=float(np.mean([r['uniform']['marginal_residual'] for r in rows])),
         mean_overlap_residual=float(np.mean([r['overlap']['marginal_residual'] for r in rows])),records=rows)
     args.output.parent.mkdir(parents=True,exist_ok=True)

@@ -49,8 +49,6 @@ def farthest_point_sample(xyz, n_point, is_center=False):
         centroids[:, i] = farthest
         centroid = xyz[batch_indices, farthest, :].view(B, 1, C)
         dist = torch.sum((xyz - centroid) ** 2, -1)
-        # Boolean indexing creates variable-length tensors and synchronizes
-        # CUDA every iteration. Elementwise minimum preserves anchor selection.
         distance = torch.minimum(distance, dist)
         farthest = torch.max(distance, -1)[1]
 
@@ -169,7 +167,7 @@ def sinkhorn(cost, p=None, q=None, epsilon=1e-4, thresh=1e-2, max_iter=100):
 
 def fogmm(xyz, pi, feat_list, w_xyz, w_list, dtype_list, n_clus=20, iters=30, is_prob=False,
           backend='sparse', **kwargs):
-    """Use sparse multi-curve neighborhood assignments by default."""
+    """Fit a GMM to points and features (sparse neighborhood backend by default)."""
     if backend == 'sparse':
         from lib.sparse_gmm import sparse_fogmm
         return sparse_fogmm(xyz, pi, feat_list, w_xyz, w_list, dtype_list,
@@ -212,8 +210,7 @@ def dense_fogmm(xyz, pi, feat_list, w_xyz, w_list, dtype_list, n_clus=20, iters=
         else:
             gamma = sinkhorn(cost, pi, q=None, max_iter=10)[0]
         mask = (mask_dist < mask_th).to(gamma)
-        # Every point needs at least one admissible cluster, even on sparse or
-        # coincident clouds where the neighborhood threshold can be tiny.
+        # Always admit each point's nearest cluster.
         mask.scatter_(-1, mask_dist.argmin(dim=-1, keepdim=True), 1)
         gamma = mask * gamma
         fallback = torch.zeros_like(gamma).scatter_(-1, mask_dist.argmin(dim=-1, keepdim=True), 1)
@@ -228,7 +225,7 @@ def dense_fogmm(xyz, pi, feat_list, w_xyz, w_list, dtype_list, n_clus=20, iters=
 
 
 def normalized_spectral_clustering(similarity_matrix, n_clusters):
-    """Normalized spectral clustering with device-local PyTorch Lloyd iterations."""
+    """Normalized spectral clustering with k-means on the spectral embedding."""
     similarity = torch.as_tensor(similarity_matrix)
     if not similarity.is_floating_point():
         similarity = similarity.float()
@@ -260,7 +257,7 @@ def normalized_spectral_clustering(similarity_matrix, n_clusters):
 
 
 def pool_superpoints(points, features, scores, labels):
-    """Score-weighted pooling with O(N + K*C) storage instead of N*K one-hot rows."""
+    """Score-weighted average of points and features within each superpoint."""
     if labels.ndim == 2:
         if not labels.shape[1]:
             raise ValueError('superpoint assignments must have at least one column')

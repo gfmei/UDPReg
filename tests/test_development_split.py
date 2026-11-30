@@ -20,7 +20,6 @@ class DevelopmentSplitTests(unittest.TestCase):
             self.assertFalse(clouds(warmup)&clouds(strict_val))
             self.assertFalse(clouds(strict_train)&clouds(strict_val))
             self.assertEqual(set(strict_train),{'src','tgt'})
-            self.assertFalse(audit['real_annotations_used'])
             self.assertEqual(cloud_identity('./train/a.npy'),cloud_identity('train/a.pth'))
 
     def test_fully_overlapping_validation_is_rejected(self):

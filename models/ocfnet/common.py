@@ -17,7 +17,7 @@ def get_norm(norm_type, num_feats, bn_momentum=0.05, D=-1):
 
 
 class SparseBatchNorm(spconv.SparseModule):
-  """spconv counterpart of ME.MinkowskiBatchNorm: BN over all active voxels of the batch."""
+  """Batch normalization over all active voxels of the batch."""
 
   def __init__(self, num_feats, momentum=0.05, eps=1e-5):
     super().__init__()
@@ -28,11 +28,10 @@ class SparseBatchNorm(spconv.SparseModule):
 
 
 class SparseInstanceNorm(spconv.SparseModule):
-  """spconv counterpart of ME.MinkowskiInstanceNorm.
+  """Instance normalization of sparse features.
 
   Normalises the active voxels of every (sample, channel) pair to zero mean / unit
-  variance, then applies a per-channel affine, exactly like the MinkowskiEngine module
-  (which builds it out of global average poolings and uses eps=1e-8 under the sqrt).
+  variance, then applies a per-channel affine.
   """
 
   def __init__(self, num_feats, eps=1e-8):
@@ -44,9 +43,7 @@ class SparseInstanceNorm(spconv.SparseModule):
   def forward(self, x):
     feats = x.features.float()
     if x.batch_size == 1:
-      # The pair interface passes source and target separately, as OCFNet does.
-      # A regular reduction is mathematically the same per-cloud IN and avoids
-      # thousands of voxels atomically updating the same channel accumulators.
+      # Single-cloud batch: normalize with a plain reduction over all voxels.
       centered = feats - feats.mean(dim=0, keepdim=True)
       var = centered.square().mean(dim=0, keepdim=True)
       out = centered * torch.rsqrt(var + self.eps)
@@ -117,16 +114,16 @@ def masked_instance_norm(x, mask, eps=1e-5):
 
 
 def sparse_relu(x):
-  """spconv counterpart of MinkowskiEngine.MinkowskiFunctional.relu."""
+  """ReLU on sparse features."""
   return x.replace_feature(F.relu(x.features))
 
 
 def sparse_cat(*tensors):
-  """spconv counterpart of ME.cat.
+  """Concatenate sparse features along the channel dimension.
 
-  Concatenates features along the channel dimension. The inputs must share their
-  coordinates, which here is guaranteed by construction: a SparseInverseConv3d
-  restores exactly the indices (same order) of the SparseConv3d it is keyed to.
+  The inputs must share their coordinates, which here is guaranteed by construction:
+  a SparseInverseConv3d restores the indices (same order) of the SparseConv3d it is
+  keyed to.
   """
   out = tensors[0]
   return out.replace_feature(torch.cat([t.features for t in tensors], dim=1))

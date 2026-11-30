@@ -1,8 +1,7 @@
-"""Point-cloud preprocessing without project-specific compiled extensions.
+"""Point-cloud preprocessing.
 
-Voxel coordinates follow OCFNet's floor/unique convention. KPConv needs voxel
-barycenters and nearest-first batch-local neighbors padded with the total
-support count, which is its shadow-point index.
+Voxel coordinates use floor quantization. Radius neighbors
+are nearest-first, batch-local and padded with the total support count.
 """
 
 import numpy as np
@@ -53,11 +52,10 @@ def _voxel_maps(coords):
 
 
 def sparse_quantize(coords, return_index=False, return_inverse=False):
-    """OCFNet-style floor/unique voxel mapping, with representative and inverse indices.
+    """Floor/unique voxel mapping, with representative and inverse indices.
 
-    Coordinates are already divided by voxel size, as in OCFNet's
-    lib/spconv_utils.py. Integer sort keys accelerate the equivalent NumPy
-    unique(axis=0) operation while preserving its lexicographic voxel order.
+    Coordinates are given in voxel units. Voxels are returned in lexicographic
+    order.
     """
     cells, first, inverse, _ = _voxel_maps(coords)
     result = [cells]
@@ -69,7 +67,7 @@ def sparse_quantize(coords, return_index=False, return_inverse=False):
 
 
 def voxel_downsample(points, voxel_size, method='barycenter', return_maps=False):
-    """Aggregate all occupied voxels, optionally keeping OCFNet representative points."""
+    """Reduce every occupied voxel to its barycenter or a representative point."""
     points = _points(points)
     _positive(voxel_size, 'voxel_size')
     if method not in ('barycenter', 'representative'):
@@ -83,92 +81,11 @@ def voxel_downsample(points, voxel_size, method='barycenter', return_maps=False)
     return (reduced, cells, first, inverse) if return_maps else reduced
 
 
-def batch_grid_subsampling(points, batches_len, features=None, labels=None,
-                           sampleDl=0.1, max_p=0, verbose=0, random_grid_orient=True):
-    """Average points/features and majority-vote labels independently per voxel.
-
-    Returns CPU tensors in the former KPConv wrapper's order. Voxels are sorted
-    lexicographically; label ties choose the smallest label. ``max_p`` caps each
-    cloud after aggregation. The legacy verbosity/orientation arguments are kept
-    for callers; the original wrapper did not rotate the grid either.
-    """
-    points = _points(points)
-    lengths = _lengths(batches_len, len(points))
-    _positive(sampleDl, 'sampleDl')
-    if not isinstance(max_p, (int, np.integer)) or max_p < 0:
-        raise ValueError('max_p must be a nonnegative integer')
-    if features is not None:
-        features = np.asarray(as_numpy(features), dtype=np.float32)
-        if features.ndim != 2 or len(features) != len(points):
-            raise ValueError('features must have shape (N, C)')
-    labels_1d = False
-    if labels is not None:
-        labels = as_numpy(labels)
-        if labels.ndim not in (1, 2) or len(labels) != len(points):
-            raise ValueError('labels must have shape (N,) or (N, C)')
-        if not np.issubdtype(labels.dtype, np.integer):
-            raise ValueError('labels must be integers')
-        labels_1d = labels.ndim == 1
-        if labels_1d:
-            labels = labels[:, None]
-
-    out_points, out_lengths, out_features, out_labels = [], [], [], []
-    start = 0
-    for size in lengths:
-        stop = start + size
-        cloud = points[start:stop]
-        if features is None and labels is None:
-            reduced = voxel_downsample(cloud, sampleDl)
-            if max_p:
-                reduced = reduced[:max_p]
-            out_points.append(reduced)
-            out_lengths.append(len(reduced))
-            start = stop
-            continue
-        voxels = np.floor(cloud.astype(np.float64) / sampleDl).astype(np.int64)
-        _, inverse, counts = np.unique(voxels, axis=0, return_inverse=True, return_counts=True)
-        n_voxels = len(counts)
-        keep = min(max_p, n_voxels) if max_p else n_voxels
-
-        def average(values):
-            sums = np.zeros((n_voxels, values.shape[1]), dtype=np.float64)
-            np.add.at(sums, inverse, values)
-            return (sums / counts[:, None]).astype(np.float32)[:keep]
-
-        out_points.append(average(cloud))
-        out_lengths.append(keep)
-        if features is not None:
-            out_features.append(average(features[start:stop]))
-        if labels is not None:
-            majority = np.empty((n_voxels, labels.shape[1]), dtype=labels.dtype)
-            for col in range(labels.shape[1]):
-                pairs, votes = np.unique(np.column_stack((inverse, labels[start:stop, col])),
-                                         axis=0, return_counts=True)
-                order = np.lexsort((pairs[:, 1], -votes, pairs[:, 0]))
-                groups, first = np.unique(pairs[order, 0], return_index=True)
-                majority[groups, col] = pairs[order[first], 1]
-            out_labels.append(majority[:keep])
-        start = stop
-
-    def concatenate(arrays, columns, dtype):
-        return np.concatenate(arrays) if arrays else np.empty((0, columns), dtype=dtype)
-
-    result = [torch.from_numpy(concatenate(out_points, 3, np.float32)),
-              torch.tensor(out_lengths, dtype=torch.int32)]
-    if features is not None:
-        result.append(torch.from_numpy(concatenate(out_features, features.shape[1], np.float32)))
-    if labels is not None:
-        reduced = concatenate(out_labels, labels.shape[1], labels.dtype)
-        result.append(torch.from_numpy(reduced[:, 0] if labels_1d else reduced))
-    return tuple(result)
-
-
 def batch_radius_neighbors(queries, supports, q_batches, s_batches, radius, max_neighbors=0):
     """Nearest-first global support indices, without crossing cloud boundaries.
 
-    A positive limit uses bounded KD-tree queries, avoiding a dense distance
-    matrix or materialising every neighbor before truncation. Even an entirely
-    empty neighborhood has one shadow column for KPConv's pooling operations.
+    A positive limit caps the number of neighbors per query. Even an entirely
+    empty neighborhood has one padding column.
     """
     queries, supports = _points(queries, 'queries'), _points(supports, 'supports')
     q_lengths, s_lengths = _lengths(q_batches, len(queries)), _lengths(s_batches, len(supports))

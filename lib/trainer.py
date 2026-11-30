@@ -7,8 +7,20 @@ import torch
 from tensorboardX import SummaryWriter
 from tqdm import tqdm
 
+from datasets.dataloader import num_pairs, pair_metadata
 from lib.timer import AverageMeter
 from lib.utils import Logger, validate_gradient
+
+
+def to_device(value, device):
+    """Move the tensors of a collated batch, including nested per-pair fields."""
+    if torch.is_tensor(value):
+        return value.to(device, non_blocking=True)
+    if isinstance(value, list):
+        return [to_device(item, device) for item in value]
+    if isinstance(value, dict):
+        return {key: to_device(item, device) for key, item in value.items()}
+    return value
 
 
 class Trainer(object):
@@ -89,16 +101,7 @@ class Trainer(object):
             if (self.config.get('training_regime') == 'unsupervised' and
                     state.get('training_regime') != 'unsupervised'):
                 raise ValueError('An unsupervised run cannot resume from an unverified/supervised checkpoint.')
-            if self.config.get('reset_kernel_points', False):
-                # Resolution changes keep learned weights and reinitialize the
-                # fixed kernel coordinates at the new physical receptive radius.
-                learned = {key: value for key, value in state['state_dict'].items()
-                           if not key.endswith('kernel_points')}
-                missing, unexpected = self.model.load_state_dict(learned, strict=False)
-                if unexpected or any(not key.endswith('kernel_points') for key in missing):
-                    raise ValueError('checkpoint architecture mismatch outside fixed kernel coordinates')
-            else:
-                self.model.load_state_dict(state['state_dict'])
+            self.model.load_state_dict(state['state_dict'])
             self.start_epoch = state['epoch'] + 1
             if 'scaler' in state:
                 self.scaler.load_state_dict(state['scaler'])
@@ -152,7 +155,7 @@ class Trainer(object):
         with torch.set_grad_enabled(training):
             with torch.cuda.amp.autocast(enabled=self.amp):
                 feats, overlap, saliency = self.model(inputs)
-            # Keep metric distances, softmax targets and BCE in float32 under AMP.
+            # The loss is computed in float32, outside autocast.
             split = int(inputs['stack_lengths'][0][0])
             stats = self.desc_loss(inputs['src_pcd_raw'], inputs['tgt_pcd_raw'],
                                    feats[:split].float(), feats[split:].float(),
@@ -193,7 +196,7 @@ class Trainer(object):
         # init stats meter
         stats_meter = self.stats_meter()
 
-        num_iter = int(len(self.loader[phase].dataset) // self.loader[phase].batch_size)
+        num_iter = len(self.loader[phase])
         c_loader_iter = self.loader[phase].__iter__()
 
         self.optimizer.zero_grad()
@@ -205,27 +208,20 @@ class Trainer(object):
             ##################################
             # load inputs to device.
             inputs = next(c_loader_iter)
-            pair_lengths = inputs['stack_lengths'][0].tolist()
-            generated_flags.append(bool(inputs.get('self_view', False)))
-            source_counts.append(int(pair_lengths[0]))
-            target_counts.append(int(pair_lengths[1]))
-            for k, v in inputs.items():
-                if type(v) == list:
-                    inputs[k] = [item.to(self.device, non_blocking=True) for item in v]
-                elif type(v) == dict:
-                    pass
-                else:
-                    inputs[k] = v.to(self.device, non_blocking=True)
+            cloud_lengths = inputs['stack_lengths'][0].tolist()
+            source_counts.extend(int(n) for n in cloud_lengths[0::2])
+            target_counts.extend(int(n) for n in cloud_lengths[1::2])
+            generated_flags.extend(bool(meta.get('self_view', False)) for meta in pair_metadata(inputs))
+            inputs = to_device(inputs, self.device)
             self._accumulation_steps = min(self.iter_size, num_iter - c_iter // self.iter_size * self.iter_size)
             stats = self.inference_one_batch(inputs, phase)
-            processed_pairs += 1
+            processed_pairs += num_pairs(inputs)
 
-            # Include a final incomplete accumulation group.
+            # Step at the end of each accumulation group, including a final partial group.
             if phase == 'train' and ((c_iter + 1) % self.iter_size == 0 or c_iter + 1 == num_iter):
                 self.scaler.unscale_(self.optimizer)
                 if self.amp or validate_gradient(self.model):
-                    # GradScaler skips overflowing AMP steps and lowers its
-                    # scale; overflow is part of normal mixed-precision startup.
+                    # With AMP, GradScaler skips steps whose gradients overflow.
                     old_scale = self.scaler.get_scale()
                     self.scaler.step(self.optimizer)
                 else:
@@ -263,7 +259,9 @@ class Trainer(object):
         if self.device.type == 'cuda':
             torch.cuda.synchronize(self.device)
         duration = time.perf_counter() - phase_started
-        record = dict(epoch=epoch, phase=phase, pairs=processed_pairs, planned_pairs=num_iter,
+        dataset = getattr(self.loader[phase], 'dataset', None)
+        planned = len(dataset) if dataset is not None and hasattr(dataset, '__len__') else num_iter
+        record = dict(epoch=epoch, phase=phase, pairs=processed_pairs, planned_pairs=planned, batches=num_iter,
                       budget_exhausted=budget_exhausted,
                       duration_seconds=duration, pairs_per_second=processed_pairs / max(duration, 1e-9),
                       optimizer_steps=optimizer_steps, amp_skipped_steps=skipped_steps,
@@ -303,8 +301,6 @@ class Trainer(object):
             if epoch % self.scheduler_freq == 0:
                 self.scheduler.step()
 
-            # Preserve successful training before validation can encounter a
-            # data/backend failure. This also protects time-limited pilots.
             self._snapshot(epoch, 'latest')
             stats_meter = self.inference_one_epoch(epoch, 'val')
 
@@ -323,7 +319,7 @@ class Trainer(object):
             else:
                 self.w_saliency_loss = 0.
             if self.training_deadline is not None and time.perf_counter() >= self.training_deadline:
-                self.logger.write('Pilot time budget reached; checkpoint saved.\n')
+                self.logger.write('Training time budget reached; checkpoint saved.\n')
                 break
 
         # finish all epoch
@@ -352,7 +348,8 @@ class UnSupTrainer(Trainer):
                                     'cross_pseudo', 'feature_variance', 'feature_covariance',
                                     'pseudo_match_fraction', 'pseudo_match_confidence',
                                     'self_view_loss', 'self_view_active', 'self_view_repeatability',
-                                    'self_view_positive_cosine', 'self_view_overlap',
+                                    'self_view_positive_cosine', 'self_view_overlap', 'teacher_overlap',
+                                    'pseudo_view_loss', 'pseudo_view_active',
                                     'superpoint_consistency', 'superpoint_coverage', 'superpoint_groups',
                                     'local_multiple_candidates', 'self_marginal_residual')}
 
@@ -361,31 +358,47 @@ class UnSupTrainer(Trainer):
             raise ValueError(f'unknown phase: {phase}')
         training = phase == 'train'
         self.model.train(training)
-        # Pass only model inputs. Annotation keys cannot enter the objective.
         model_inputs = {key: value for key, value in inputs.items()
-                        if key not in ('rot', 'trans', 'correspondences') and not key.startswith('self_view')}
+                        if key not in ('rot', 'trans', 'correspondences', 'teacher_pose', 'pair_metadata')
+                        and not key.startswith(('self_view', 'pseudo_view'))}
         with torch.set_grad_enabled(training):
             with torch.cuda.amp.autocast(enabled=self.amp):
-                output = self.model(model_inputs)
-            # This marker describes a view generated by the loader. It is
-            # available only to the training objective, never the encoder.
-            output['self_view'] = inputs.get('self_view', False) if training else False
-            if training and 'self_view_pairs' in inputs:
-                output['self_view_pairs'] = inputs['self_view_pairs']
-            with torch.cuda.amp.autocast(enabled=False):
-                stats = self.desc_loss(output)
-            if not torch.isfinite(stats['loss']):
-                self._snapshot(getattr(self, '_active_epoch', 0), 'nonfinite')
-                raise FloatingPointError('non-finite unsupervised distribution objective')
+                outputs = self.model(model_inputs)
+            outputs = outputs if isinstance(outputs, list) else [outputs]
+            metadata = pair_metadata(inputs)
+            if len(metadata) != len(outputs):
+                raise ValueError('model outputs and pair metadata disagree on the number of pairs')
+            pair_stats = []
+            for output, meta in zip(outputs, metadata):
+                output['self_view'] = meta.get('self_view', False) if training else False
+                if training and 'self_view_pairs' in meta:
+                    output['self_view_pairs'] = meta['self_view_pairs']
+                if training and 'self_view_visibility' in meta:
+                    output['self_view_visibility'] = meta['self_view_visibility']
+                output['pseudo_view'] = meta.get('pseudo_view', False) if training else False
+                if training and 'pseudo_view_pairs' in meta:
+                    output['pseudo_view_pairs'] = meta['pseudo_view_pairs']
+                if training and 'teacher_pose' in meta:
+                    output['teacher_pose'] = meta['teacher_pose']
+                with torch.cuda.amp.autocast(enabled=False):
+                    stats = self.desc_loss(output)
+                if not torch.isfinite(stats['loss']):
+                    self._snapshot(getattr(self, '_active_epoch', 0), 'nonfinite')
+                    raise FloatingPointError('non-finite unsupervised distribution objective')
+                pair_stats.append(stats)
+            # The batch objective is the mean of the per-pair objectives.
+            loss = sum(stats['loss'] for stats in pair_stats) / len(pair_stats)
             if training:
-                self.scaler.scale(stats['loss'] / self._accumulation_steps).backward()
-        return {key: float(value.detach()) for key, value in stats.items()}
+                self.scaler.scale(loss / self._accumulation_steps).backward()
+        return {key: sum(float(stats[key].detach()) for stats in pair_stats) / len(pair_stats)
+                for key in pair_stats[0]}
 
     @torch.no_grad()
     def predict(self, inputs):
         self.model.eval()
         model_inputs = {key: value for key, value in inputs.items()
-                        if key not in ('rot', 'trans', 'correspondences') and not key.startswith('self_view')}
+                        if key not in ('rot', 'trans', 'correspondences', 'teacher_pose', 'pair_metadata')
+                        and not key.startswith(('self_view', 'pseudo_view'))}
         return self.model(model_inputs)
 
     def train(self):

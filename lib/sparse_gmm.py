@@ -15,7 +15,7 @@ def scatter_logsumexp(values, index, size):
 
 
 def sparse_sinkhorn(cost, rows, columns, p, q, epsilon=0.05, iterations=10):
-    """Log-domain transport over supplied edges; no dense transport/kernel matrix."""
+    """Log-domain Sinkhorn transport over the supplied sparse edges."""
     if epsilon <= 0 or iterations < 1:
         raise ValueError('epsilon and iteration count must be positive')
     log_kernel = -cost.float() / epsilon

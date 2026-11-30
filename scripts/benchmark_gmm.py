@@ -1,4 +1,4 @@
-"""Compare dense and sparse GMM runtime/memory; neighborhood support changes the fit."""
+"""Measure runtime and memory of the dense and sparse GMM backends."""
 
 import argparse
 import gc
@@ -75,7 +75,6 @@ def main():
             rows.append(row)
             print(json.dumps(row), flush=True)
     record = dict(device=args.device, torch_version=torch.__version__,
-                  note='Sparse support/EM updates differ from the dense reference; this is a resource comparison.',
                   measurements=rows)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2) + '\n')

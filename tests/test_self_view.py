@@ -36,11 +36,10 @@ class SelfViewTests(unittest.TestCase):
                 sample = IndoorDataset(info, cfg, data_augmentation=True)[0]
             self.assertTrue(sample[-1]['self_view'])
             self.assertEqual((len(sample[0]), len(sample[1])), (32, 32))
-            # Double precision avoids float32 matmul cancellation on the zero
-            # diagonal of cdist; it must not hide a point-order mismatch.
+            # Compare in double precision; a point-order mismatch still fails.
             torch.testing.assert_close(torch.cdist(sample[0].double(), sample[0].double()),
                                        torch.cdist(sample[1].double(), sample[1].double()), atol=2e-6, rtol=2e-5)
-            batch = collate_fn_descriptor([sample], cfg, [])
+            batch = collate_fn_descriptor([sample], cfg)
             self.assertTrue(bool(batch['self_view']))
             self.assertTrue(set(batch).isdisjoint(('rot', 'trans', 'correspondences')))
 

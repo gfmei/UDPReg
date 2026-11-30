@@ -3,56 +3,8 @@ import unittest
 import numpy as np
 import torch
 
-from lib.pointcloud import (batch_grid_subsampling, batch_radius_neighbors,
-                            estimate_normals, point_correspondences, radius_graph)
+from lib.pointcloud import batch_radius_neighbors, estimate_normals, point_correspondences, radius_graph
 from segmentator import compute_vn, segment_mesh, segment_point
-
-
-class VoxelTests(unittest.TestCase):
-    def test_barycenters_and_features_stay_in_their_batch(self):
-        points = np.array([[0.1, 0, 0], [0.3, 0, 0], [0.7, 0, 0], [0.1, 0, 0]], np.float32)
-        features = np.array([[1, 2], [3, 4], [5, 6], [9, 10]], np.float32)
-        reduced, lengths, feats = batch_grid_subsampling(points, [3, 1], features, sampleDl=0.5)
-        np.testing.assert_allclose(reduced, [[0.2, 0, 0], [0.7, 0, 0], [0.1, 0, 0]])
-        np.testing.assert_array_equal(lengths, [2, 1])
-        np.testing.assert_allclose(feats, [[2, 3], [5, 6], [9, 10]])
-
-    def test_negative_voxels_use_floor(self):
-        points = [[-0.2, 0, 0], [0.2, 0, 0]]
-        reduced, lengths = batch_grid_subsampling(points, [2], sampleDl=1)
-        self.assertEqual(len(reduced), 2)
-
-    def test_majority_labels_and_ties(self):
-        points = np.zeros((4, 3), np.float32)
-        _, _, labels = batch_grid_subsampling(points, [4], labels=np.array([[3, 8], [3, 7], [2, 8], [3, 7]]))
-        np.testing.assert_array_equal(labels, [[3, 7]])
-
-    def test_all_optional_outputs_and_scalar_labels(self):
-        reduced = batch_grid_subsampling(np.zeros((2, 3)), [2], np.ones((2, 2)), np.array([4, 4]))
-        self.assertEqual(len(reduced), 4)
-        self.assertEqual(tuple(reduced[-1].shape), (1,))
-        self.assertEqual(reduced[0].dtype, torch.float32)
-
-    def test_max_points_is_per_cloud(self):
-        points = np.array([[0, 0, 0], [2, 0, 0]] * 2, np.float32)
-        reduced, lengths = batch_grid_subsampling(points, [2, 2], max_p=1)
-        self.assertEqual(len(reduced), 2)
-        np.testing.assert_array_equal(lengths, [1, 1])
-
-    def test_empty_clouds(self):
-        reduced, lengths, features, labels = batch_grid_subsampling(
-            np.empty((0, 3)), [0, 0], np.empty((0, 2)), np.empty(0, dtype=np.int64))
-        self.assertEqual(tuple(reduced.shape), (0, 3))
-        self.assertEqual(tuple(features.shape), (0, 2))
-        self.assertEqual(tuple(labels.shape), (0,))
-        np.testing.assert_array_equal(lengths, [0, 0])
-
-    def test_invalid_input_is_rejected(self):
-        for kwargs in ({'sampleDl': 0}, {'sampleDl': float('nan')}, {'max_p': -1}):
-            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                batch_grid_subsampling(np.zeros((2, 3)), [2], **kwargs)
-        with self.assertRaises(ValueError):
-            batch_grid_subsampling(np.zeros((2, 3)), [1])
 
 
 class NeighborTests(unittest.TestCase):

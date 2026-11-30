@@ -1,6 +1,6 @@
 # Point-cloud and mesh segmentation
 
-The implementation is Python/NumPy and returns compact CPU int64 labels through the existing API. It implements the normal-based Felzenszwalb graph algorithm used by ScanNet, including convexity weights and merging of small connected components. No native extension build, Numba or torch-cluster installation is needed.
+The implementation is Python/NumPy and returns compact CPU int64 labels. It implements the normal-based Felzenszwalb graph algorithm used by ScanNet, including convexity weights and merging of small connected components.
 
 ```python
 import torch
@@ -23,4 +23,4 @@ The minimum segment size can only be enforced along supplied graph edges. Isolat
 python -m unittest segmentator.test_equivariance -v
 ```
 
-The original segmentation algorithm was adapted from [ScanNet](https://github.com/ScanNet/ScanNet/tree/master/Segmentator).
+The segmentation algorithm is adapted from [ScanNet](https://github.com/ScanNet/ScanNet/tree/master/Segmentator).

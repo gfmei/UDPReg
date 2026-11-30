@@ -55,6 +55,39 @@ class RegistrationReadoutTests(unittest.TestCase):
         torch.testing.assert_close(a,b.flip(-1))
         torch.testing.assert_close(sa,sb)
 
+    def test_threshold_matching_retains_split_components_and_respects_budget(self):
+        # One source component covers two target components; mutual-best
+        # selection keeps only one of the two patch pairs.
+        plan=torch.tensor([[.2,.2,.0],[.0,.0,.4]])
+        mutual,_=symmetric_component_matches(plan)
+        pairs,scores=symmetric_component_matches(plan,mutual=False)
+        self.assertEqual(len(mutual),1)
+        torch.testing.assert_close(pairs,torch.tensor([[0,0],[0,1]]))
+        reverse,reverse_scores=symmetric_component_matches(plan.T,mutual=False)
+        torch.testing.assert_close(pairs,reverse.flip(-1))
+        torch.testing.assert_close(scores,reverse_scores)
+        bounded,_=symmetric_component_matches(plan,limit=1,mutual=False)
+        self.assertEqual(len(bounded),1)
+        # Transport to the dustbin must not become real component matches.
+        rejected=plan.clone(); rejected[0,:2]=0
+        self.assertEqual(len(symmetric_component_matches(rejected,mutual=False)[0]),0)
+
+    def test_threshold_readout_keeps_real_patch_matches_and_validates_mode(self):
+        output=dict(source=distribution(16,.5),target=distribution(16,.8),
+                    component_matches=torch.tensor([[0,0]]),component_confidence=torch.ones(1))
+        model=matcher('conditional')
+        model.config['registration_component_matching']='threshold'
+        pairs,_=model.point_correspondences(output)
+        torch.testing.assert_close(pairs[:,0],pairs[:,1])
+        self.assertEqual(len(pairs),16)
+        model.config['registration_component_matching']='invalid'
+        with self.assertRaises(ValueError):
+            model.point_correspondences(output)
+        model.config['registration_component_matching']='threshold'
+        model.config['registration_readout']='legacy'
+        with self.assertRaises(ValueError):
+            model.point_correspondences(output)
+
     def test_conditional_readout_rejects_unrelated_or_unsupported_inputs(self):
         for case in ('opposite_features', 'zero_mass', 'uncovered'):
             with self.subTest(case=case):

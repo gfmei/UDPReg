@@ -33,11 +33,13 @@ def setup_model():
     torch.manual_seed(7)
     cfg = config()
     # Eight toy anchors span a 2 m cube; overlapping supports are needed to
-    # exercise posterior learning. Production uses 127 anchors and a .4 m radius.
+    # exercise posterior learning.
     cfg.update(training_regime='unsupervised', n_clu=9, gmm_knn_k=4, cluster_hidden_dim=16,
                posterior_chunk_size=19, transport_iterations=20, component_match_threshold=.01,
                gmm_radius=1.2, gmm_spatial_sigma=.6, gmm_rope_scale=.6)
-    model = UDPReg(cfg)
+    # The toy encoder replaces the CUDA sparse backbone in these CPU tests.
+    with patch('models.model.build_model', return_value=nn.Identity()):
+        model = UDPReg(cfg)
     model.encoder = ToyEncoder()
     points = torch.rand(59, 3) * 2 - 1
     batch = dict(points=[torch.cat((points, points))], stack_lengths=[torch.tensor([59, 59])])
@@ -96,7 +98,7 @@ class UnsupervisedTests(unittest.TestCase):
             with patch('datasets.indoor.point_correspondences', side_effect=AssertionError('GT matching called')):
                 dataset = IndoorDataset(info, cfg, data_augmentation=True)
                 self.assertEqual(len(dataset), 1)
-                batch = collate_fn_descriptor([dataset[0]], cfg, [])
+                batch = collate_fn_descriptor([dataset[0]], cfg)
             self.assertTrue(set(batch).isdisjoint(('rot', 'trans', 'correspondences')))
             self.assertEqual(len(batch['points'][0]), 120)
 

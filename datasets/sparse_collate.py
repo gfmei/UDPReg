@@ -1,4 +1,4 @@
-"""OCFNet-style integer voxel inputs, with a map back to every input point."""
+"""Integer voxel inputs with a map back to every input point."""
 
 import numpy as np
 import torch
@@ -15,8 +15,7 @@ def collate_sparse_pair(points, features, lengths, voxel_size):
         cloud = points[start:start + length].numpy()
         values = features[start:start + length].numpy()
         grid, _, mapping = sparse_quantize(cloud / voxel_size, return_index=True, return_inverse=True)
-        # Shifting by a multiple of the total encoder stride preserves the grid
-        # phase at every level, including when the clouds have negative coords.
+        # Shift by a multiple of the encoder stride to get non-negative coordinates.
         offset = (grid.min(0) // 8) * 8
         positive = grid - offset
         if positive.max() >= np.iinfo(np.int32).max - 16:

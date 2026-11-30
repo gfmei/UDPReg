@@ -137,8 +137,7 @@ class MetricLoss(nn.Module):
         stats['overlap_recall'] = cls_recall
         stats['overlap_precision'] = cls_precision
 
-        # A low-overlap pair may have no positive correspondences. Keep the
-        # losses differentiable without reductions over empty tensors.
+        # No positive correspondences (e.g. low overlap): return differentiable zero losses.
         if not src_idx.numel() or not tgt_idx.numel():
             stats.update(saliency_loss=scores_saliency.sum() * 0,
                          saliency_recall=0.0, saliency_precision=0.0,
@@ -151,8 +150,7 @@ class MetricLoss(nn.Module):
         if compute_saliency:
             src_feats_sel, src_pcd_sel = src_feats[src_idx], src_pcd[src_idx]
             tgt_feats_sel, tgt_pcd_sel = tgt_feats[tgt_idx], tgt_pcd[tgt_idx]
-            # These matches only define ground-truth labels. Compute them without
-            # autograd and bound the temporary logits by query chunks.
+            # Nearest-feature matches define the saliency labels (no gradient, chunked).
             with torch.no_grad():
                 src_match = torch.cat([(query @ tgt_feats_sel.T).argmax(dim=-1)
                                        for query in src_feats_sel.split(256)])
@@ -171,8 +169,7 @@ class MetricLoss(nn.Module):
             stats['saliency_recall'] = cls_recall
             stats['saliency_precision'] = cls_precision
         else:
-            # Saliency supervision is disabled until descriptor recall reaches
-            # the configured training threshold. Avoid its full-cloud searches.
+            # Saliency supervision is off until descriptor recall reaches the training threshold.
             stats.update(saliency_loss=scores_saliency.sum() * 0,
                          saliency_recall=0.0, saliency_precision=0.0)
 
@@ -211,5 +208,4 @@ class MetricLoss(nn.Module):
         return stats
 
 
-# Compatibility import: the implemented paper objective lives in its own module.
 from lib.unsupervised_loss import UnsupervisedDistributionLoss as UnSupLoss

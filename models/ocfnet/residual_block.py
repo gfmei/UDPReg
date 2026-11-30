@@ -20,9 +20,8 @@ class BasicBlockBase(spconv.SparseModule):
                D=3,
                indice_key=None):
     super(BasicBlockBase, self).__init__()
-    # ME.MinkowskiConvolution with stride 1 only writes to the input coordinates, which is
-    # what a submanifold convolution does. Both convolutions of the block share `indice_key`
-    # so the rulebook is built once per resolution and reused by src, tgt and the decoder.
+    # Submanifold convolutions. Both convolutions of the block share `indice_key`, so the
+    # rulebook is built once per resolution and reused by src, tgt and the decoder.
     assert stride == 1 and dilation == 1, \
         'ResUNet2 only instantiates stride-1 / dilation-1 residual blocks; a strided or ' \
         'dilated block needs its own indice_key because its rulebook differs'

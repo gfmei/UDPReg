@@ -3,255 +3,103 @@ from functools import partial
 import numpy as np
 import torch
 
-from lib.pointcloud import batch_grid_subsampling, batch_radius_neighbors
-from lib.timer import Timer
 from lib.utils import load_obj
 
 
-def batch_grid_subsampling_kpconv(points, batches_len, features=None, labels=None, sampleDl=0.1, max_p=0, verbose=0,
-                                  random_grid_orient=True):
-    """Voxel barycenters, averaged features and majority labels without C++ builds."""
-    return batch_grid_subsampling(points, batches_len, features, labels, sampleDl,
-                                  max_p, verbose, random_grid_orient)
+PAIR_KEYS = ('rot', 'trans', 'correspondences', 'src_pcd_raw', 'tgt_pcd_raw', 'sample',
+             'self_view', 'self_view_pairs', 'self_view_visibility',
+             'pseudo_view', 'pseudo_view_pairs', 'teacher_pose')
 
 
-def batch_neighbors_kpconv(queries, supports, q_batches, s_batches, radius, max_neighbors):
-    """
-    Computes neighbors for a batch of queries and supports, apply radius search
-    :param queries: (N1, 3) the query points
-    :param supports: (N2, 3) the support points
-    :param q_batches: (B) the list of lengths of batch elements in queries
-    :param s_batches: (B)the list of lengths of batch elements in supports
-    :param radius: float32
-    :return: neighbors indices
-    """
-
-    return batch_radius_neighbors(queries, supports, q_batches, s_batches, radius, max_neighbors)
-
-
-def collate_fn_descriptor(list_data, config, neighborhood_limits):
-    batched_points_list = []
-    batched_features_list = []
-    batched_lengths_list = []
-    batched_spt_list = []
-    if len(list_data) != 1:
-        raise ValueError('UDPReg processes one registration pair per batch; use batch_size=1')
-
-    for data in list_data:
-        view_metadata = data[12] if len(data) == 13 else None
-        if view_metadata is not None:
-            if config.get('training_regime', 'unsupervised') != 'unsupervised':
-                raise ValueError('Synthetic view metadata requires unsupervised training')
-            data = data[:12]
-        if len(data) == 12:
-            (src_pcd, tgt_pcd, src_feats, tgt_feats, rot, trans, matching_inds,
-             src_pcd_raw, tgt_pcd_raw, src_spt_ids, tgt_spt_ids, sample) = data
-        elif len(data) == 10:
-            (src_pcd, tgt_pcd, src_feats, tgt_feats, rot, trans, matching_inds,
-             src_pcd_raw, tgt_pcd_raw, sample) = data
-            src_spt_ids = np.empty((len(src_pcd), 0), dtype=np.float32)
-            tgt_spt_ids = np.empty((len(tgt_pcd), 0), dtype=np.float32)
-        else:
-            raise ValueError('expected a 10-field dataset sample or a 12-field sample with superpoints')
-        if not len(src_pcd) or not len(tgt_pcd):
-            raise ValueError('both point clouds in a registration pair must be nonempty')
-        if (view_metadata and view_metadata.get('self_view') and
-                'self_view_pairs' not in view_metadata and len(src_pcd) != len(tgt_pcd)):
-            raise ValueError('Self-generated views must preserve point identity and length')
-        batched_points_list.append(src_pcd)
-        batched_points_list.append(tgt_pcd)
-        batched_features_list.append(src_feats)
-        batched_features_list.append(tgt_feats)
-        batched_lengths_list.append(len(src_pcd))
-        batched_lengths_list.append(len(tgt_pcd))
-        batched_spt_list.append(src_spt_ids)
-        batched_spt_list.append(tgt_spt_ids)
-
-    batched_features = torch.from_numpy(np.concatenate(batched_features_list, axis=0))
-    batched_points = torch.from_numpy(np.concatenate(batched_points_list, axis=0))
-    batched_lengths = torch.from_numpy(np.array(batched_lengths_list)).int()
-    batched_spts = torch.from_numpy(np.concatenate(batched_spt_list, axis=0))
-    if config.get('backbone', 'kpconv') == 'spconv':
-        from datasets.sparse_collate import collate_sparse_pair
-        inputs = collate_sparse_pair(batched_points, batched_features, batched_lengths, config.input_voxel_size)
-        inputs.update(rot=torch.as_tensor(rot, dtype=torch.float32),
-                      trans=torch.as_tensor(trans, dtype=torch.float32).reshape(3, 1),
-                      correspondences=torch.as_tensor(matching_inds, dtype=torch.long).reshape(-1, 2),
-                      src_pcd_raw=torch.as_tensor(src_pcd_raw, dtype=torch.float32),
-                      tgt_pcd_raw=torch.as_tensor(tgt_pcd_raw, dtype=torch.float32),
-                      spts=[batched_spts], sample=torch.as_tensor(sample))
-        if view_metadata is not None:
-            inputs['self_view'] = torch.tensor(bool(view_metadata['self_view']))
-            if 'self_view_pairs' in view_metadata:
-                inputs['self_view_pairs'] = torch.as_tensor(view_metadata['self_view_pairs']).long()
-        if config.get('training_regime', 'unsupervised') == 'unsupervised':
-            for key in ('rot', 'trans', 'correspondences'):
-                inputs.pop(key, None)
-        return inputs
-    # Starting radius of convolutions
-    r_normal = config.first_subsampling_dl * config.conv_radius
-
-    # Starting layer
-    layer_blocks = []
-    layer = 0
-
-    # Lists of inputs
-    input_points = []
-    input_neighbors = []
-    input_pools = []
-    input_upsamples = []
-    input_batches_len = []
-
-    for block_i, block in enumerate(config.architecture):
-
-        # Stop when meeting a global pooling or upsampling
-        if 'global' in block or 'upsample' in block:
-            break
-
-        # Get all blocks of the layer
-        if not ('pool' in block or 'strided' in block):
-            layer_blocks += [block]
-            if block_i < len(config.architecture) - 1 and not ('upsample' in config.architecture[block_i + 1]):
-                continue
-
-        # Convolution neighbors indices
-        # *****************************
-
-        if layer_blocks:
-            # Convolutions are done in this layer, compute the neighbors with the good radius
-            if np.any(['deformable' in blck for blck in layer_blocks[:-1]]):
-                r = r_normal * config.deform_radius / config.conv_radius
-            else:
-                r = r_normal
-            conv_i = batch_neighbors_kpconv(batched_points, batched_points, batched_lengths, batched_lengths, r,
-                                            neighborhood_limits[layer])
-
-        else:
-            # This layer only perform pooling, no neighbors required
-            conv_i = torch.zeros((0, 1), dtype=torch.int64)
-
-        # Pooling neighbors indices
-        # *************************
-
-        # If end of layer is a pooling operation
-        if 'pool' in block or 'strided' in block:
-
-            # New subsampling length
-            dl = 2 * r_normal / config.conv_radius
-
-            # Subsampled points
-            pool_p, pool_b = batch_grid_subsampling_kpconv(batched_points, batched_lengths, sampleDl=dl)
-
-            # Radius of pooled neighbors
-            if 'deformable' in block:
-                r = r_normal * config.deform_radius / config.conv_radius
-            else:
-                r = r_normal
-
-            # Subsample indices
-            pool_i = batch_neighbors_kpconv(pool_p, batched_points, pool_b, batched_lengths, r,
-                                            neighborhood_limits[layer])
-
-            # Upsample indices (with the radius of the next layer to keep wanted density)
-            up_i = batch_neighbors_kpconv(batched_points, pool_p, batched_lengths, pool_b, 2 * r,
-                                          neighborhood_limits[layer])
-
-        else:
-            # No pooling in the end of this layer, no pooling indices required
-            pool_i = torch.zeros((0, 1), dtype=torch.int64)
-            pool_p = torch.zeros((0, 3), dtype=torch.float32)
-            pool_b = torch.zeros((0,), dtype=torch.int64)
-            up_i = torch.zeros((0, 1), dtype=torch.int64)
-
-        # Updating input lists
-        input_points += [batched_points.float()]
-        input_neighbors += [conv_i.long()]
-        input_pools += [pool_i.long()]
-        input_upsamples += [up_i.long()]
-        input_batches_len += [batched_lengths]
-
-        # New points for next layer
-        batched_points = pool_p
-        batched_lengths = pool_b
-
-        # Update radius and reset blocks
-        r_normal *= 2
-        layer += 1
-        layer_blocks = []
-
-    ###############
-    # Return inputs
-    ###############
-    dict_inputs = {
-        'points': input_points,
-        'neighbors': input_neighbors,
-        'pools': input_pools,
-        'upsamples': input_upsamples,
-        'features': batched_features.float(),
-        'stack_lengths': input_batches_len,
-        'rot': torch.as_tensor(rot, dtype=torch.float32),
-        'trans': torch.as_tensor(trans, dtype=torch.float32).reshape(3, 1),
-        'correspondences': torch.as_tensor(matching_inds, dtype=torch.long).reshape(-1, 2),
-        'src_pcd_raw': torch.as_tensor(src_pcd_raw, dtype=torch.float32),
-        'tgt_pcd_raw': torch.as_tensor(tgt_pcd_raw, dtype=torch.float32),
-        'spts': [batched_spts],
-        'sample': torch.as_tensor(sample)
-    }
-
-    if config.get('attention_backend', 'serialized') == 'serialized':
-        from models.serialization import serialize_points
-        split = int(input_batches_len[-1][0])
-        coarse = input_points[-1]
-        grid_size = config.get('serialization_grid_size', config.first_subsampling_dl * 2 ** (config.num_layers - 1))
-        orders = config.get('serialization_orders', ('z', 'z-trans', 'hilbert', 'hilbert-trans'))
-        dict_inputs['serialization_order'] = [
-            serialize_points(cloud.unsqueeze(0), grid_size, config.get('serialization_depth', 16), orders)[0][0]
-            for cloud in (coarse[:split], coarse[split:])]
-
+def _pair_sample(data, config):
+    """Split one dataset sample into its two clouds and its per-pair fields."""
+    view_metadata = data[12] if len(data) == 13 else None
+    if view_metadata is not None:
+        if config.get('training_regime', 'unsupervised') != 'unsupervised':
+            raise ValueError('Synthetic view metadata requires unsupervised training')
+        data = data[:12]
+    if len(data) == 12:
+        (src_pcd, tgt_pcd, src_feats, tgt_feats, rot, trans, matching_inds,
+         src_pcd_raw, tgt_pcd_raw, src_spt_ids, tgt_spt_ids, sample) = data
+    elif len(data) == 10:
+        (src_pcd, tgt_pcd, src_feats, tgt_feats, rot, trans, matching_inds,
+         src_pcd_raw, tgt_pcd_raw, sample) = data
+        src_spt_ids = np.empty((len(src_pcd), 0), dtype=np.float32)
+        tgt_spt_ids = np.empty((len(tgt_pcd), 0), dtype=np.float32)
+    else:
+        raise ValueError('expected a 10-field dataset sample or a 12-field sample with superpoints')
+    if not len(src_pcd) or not len(tgt_pcd):
+        raise ValueError('both point clouds in a registration pair must be nonempty')
+    if (view_metadata and view_metadata.get('self_view') and
+            'self_view_pairs' not in view_metadata and len(src_pcd) != len(tgt_pcd)):
+        raise ValueError('Self-generated views must preserve point identity and length')
+    fields = dict(rot=torch.as_tensor(rot, dtype=torch.float32),
+                  trans=torch.as_tensor(trans, dtype=torch.float32).reshape(3, 1),
+                  correspondences=torch.as_tensor(matching_inds, dtype=torch.long).reshape(-1, 2),
+                  src_pcd_raw=torch.as_tensor(src_pcd_raw, dtype=torch.float32),
+                  tgt_pcd_raw=torch.as_tensor(tgt_pcd_raw, dtype=torch.float32),
+                  sample=torch.as_tensor(sample))
+    if view_metadata is not None:
+        fields['self_view'] = torch.tensor(bool(view_metadata['self_view']))
+        if 'self_view_pairs' in view_metadata:
+            fields['self_view_pairs'] = torch.as_tensor(view_metadata['self_view_pairs']).long()
+        if 'self_view_visibility' in view_metadata:
+            fields['self_view_visibility'] = torch.as_tensor(view_metadata['self_view_visibility']).float()
+        if 'pseudo_view_pairs' in view_metadata:
+            fields['pseudo_view'] = torch.tensor(bool(view_metadata['pseudo_view']))
+            fields['pseudo_view_pairs'] = torch.as_tensor(view_metadata['pseudo_view_pairs']).long()
+        if 'teacher_pose' in view_metadata:
+            fields['teacher_pose'] = torch.as_tensor(view_metadata['teacher_pose']).float()
     if config.get('training_regime', 'unsupervised') == 'unsupervised':
         for key in ('rot', 'trans', 'correspondences'):
-            dict_inputs.pop(key, None)
-    if view_metadata is not None:
-        dict_inputs['self_view'] = torch.tensor(bool(view_metadata['self_view']))
-        if 'self_view_pairs' in view_metadata:
-            dict_inputs['self_view_pairs'] = torch.as_tensor(view_metadata['self_view_pairs']).long()
-    return dict_inputs
+            fields.pop(key)
+    return (src_pcd, tgt_pcd), (src_feats, tgt_feats), (src_spt_ids, tgt_spt_ids), fields
 
 
-def calibrate_neighbors(dataset, config, collate_fn, keep_ratio=0.8, samples_threshold=2000):
-    timer = Timer()
-    last_display = timer.total_time
+def collate_fn_descriptor(list_data, config):
+    """Collate registration pairs for the sparse encoder.
 
-    # From config parameter, compute higher bound of neighbors number in a neighborhood
-    hist_n = int(np.ceil(4 / 3 * np.pi * (config.deform_radius + 1) ** 3))
-    neighb_hists = np.zeros((config.num_layers, hist_n), dtype=np.int32)
+    Clouds are stacked as source_0, target_0, source_1, target_1, ...; the
+    encoder processes all pairs of a batch together. A single-pair batch keeps
+    its per-pair fields at the top level. A multi-pair batch stores them, in
+    pair order, under 'pair_metadata' (see pair_metadata()).
+    """
+    if not list_data:
+        raise ValueError('cannot collate an empty batch')
+    if len(list_data) > 1 and config.get('training_regime', 'unsupervised') != 'unsupervised':
+        raise ValueError('multi-pair batches require unsupervised training')
+    points, features, lengths, spts, pairs = [], [], [], [], []
+    for data in list_data:
+        clouds, feats, labels, fields = _pair_sample(data, config)
+        points.extend(clouds)
+        features.extend(feats)
+        lengths.extend(len(cloud) for cloud in clouds)
+        spts.extend(labels)
+        pairs.append(fields)
+    from datasets.sparse_collate import collate_sparse_pair
+    inputs = collate_sparse_pair(torch.from_numpy(np.concatenate(points, axis=0)),
+                                 torch.from_numpy(np.concatenate(features, axis=0)),
+                                 torch.from_numpy(np.array(lengths)).int(), config.input_voxel_size)
+    inputs['spts'] = [torch.from_numpy(np.concatenate(spts, axis=0))]
+    if len(pairs) == 1:
+        inputs.update(pairs[0])
+    else:
+        inputs['pair_metadata'] = pairs
+    return inputs
 
-    # Get histogram of neighborhood sizes i in 1 epoch max.
-    for i in range(len(dataset)):
-        timer.tic()
-        batched_input = collate_fn([dataset[i]], config, neighborhood_limits=[hist_n] * config.num_layers)
 
-        # update histogram
-        counts = [torch.sum(neighb_mat < neighb_mat.shape[0], dim=1).numpy() for neighb_mat in
-                  batched_input['neighbors']]
-        hists = [np.bincount(c, minlength=hist_n)[:hist_n] for c in counts]
-        neighb_hists += np.vstack(hists)
-        timer.toc()
+def num_pairs(inputs):
+    lengths = inputs['stack_lengths'][0]
+    if len(lengths) < 2 or len(lengths) % 2:
+        raise ValueError('a batch must stack source/target clouds in pairs')
+    return len(lengths) // 2
 
-        if timer.total_time - last_display > 0.1:
-            last_display = timer.total_time
-            print(f"Calib Neighbors {i:08d}: timings {timer.total_time:4.2f}s")
 
-        if np.min(np.sum(neighb_hists, axis=1)) > samples_threshold:
-            break
-
-    cumsum = np.cumsum(neighb_hists.T, axis=0)
-    percentiles = np.sum(cumsum < (keep_ratio * cumsum[hist_n - 1, :]), axis=0)
-
-    neighborhood_limits = np.maximum(percentiles, 1)
-    print('\n')
-
-    return neighborhood_limits
+def pair_metadata(inputs):
+    """Per-pair fields of a collated batch, in pair order."""
+    if 'pair_metadata' in inputs:
+        return inputs['pair_metadata']
+    return [{key: value for key, value in inputs.items() if key in PAIR_KEYS}]
 
 
 def get_datasets(config):
@@ -270,25 +118,18 @@ def get_datasets(config):
     return train_set, val_set, benchmark_set
 
 
-def get_dataloader(dataset, batch_size=1, num_workers=4, shuffle=True, neighborhood_limits=None):
-    if batch_size != 1:
-        raise ValueError('UDPReg requires batch_size=1 (one registration pair)')
+def get_dataloader(dataset, batch_size=1, num_workers=4, shuffle=True):
+    if batch_size < 1:
+        raise ValueError('batch_size must be a positive number of registration pairs')
     if not len(dataset):
         raise ValueError('cannot build a registration data loader from an empty dataset')
-    if dataset.config.get('backbone', 'kpconv') == 'spconv':
-        neighborhood_limits = []
-    elif neighborhood_limits is None:
-        neighborhood_limits = calibrate_neighbors(dataset, dataset.config, collate_fn=collate_fn_descriptor)
-    print("neighborhood:", neighborhood_limits)
-    dataloader = torch.utils.data.DataLoader(
+    return torch.utils.data.DataLoader(
         dataset,
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
         pin_memory=bool(dataset.config.get('gpu_mode', False) and torch.cuda.is_available()),
         persistent_workers=num_workers > 0,
-        # https://discuss.pytorch.org/t/supplying-arguments-to-collate-fn/25754/4
-        collate_fn=partial(collate_fn_descriptor, config=dataset.config, neighborhood_limits=neighborhood_limits),
+        collate_fn=partial(collate_fn_descriptor, config=dataset.config),
         drop_last=False
     )
-    return dataloader, neighborhood_limits

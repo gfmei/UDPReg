@@ -1,4 +1,4 @@
-"""Keep OCFNet's attention interface and plug in UDPReg's serialized attention."""
+"""Overlap attention between two clouds, built on serialized attention."""
 
 import torch
 from torch import nn

@@ -1,6 +1,5 @@
-"""Annotation-free FPFH/RANSAC proposals for an optional pose teacher.
+"""FPFH/RANSAC proposals for an optional pose teacher.
 
-FPFH uses auxiliary voxel clouds. UDPReg still encodes every input point.
 Open3D is imported lazily, keeping it optional for ordinary training.
 """
 
@@ -11,7 +10,7 @@ from lib.pointcloud import as_numpy, voxel_downsample
 
 
 def fpfh_pose(source, target, config):
-    """Estimate source-to-target pose using geometry alone; reject weak fits."""
+    """Estimate the source-to-target pose with FPFH and RANSAC; reject weak fits."""
     voxel = config.get('fpfh_voxel_size', .05)
     minimum = config.get('fpfh_min_inliers', 6)
     fraction = config.get('fpfh_min_inlier_fraction', .1)

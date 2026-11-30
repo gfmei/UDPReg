@@ -1,8 +1,4 @@
-"""Measure descriptor repeatability on generated rigid views of held-out clouds.
-
-This is a self-supervised development diagnostic, not 3DMatch registration
-recall. Point identity comes from the augmentation, never real annotations.
-"""
+"""Measure descriptor repeatability on generated rigid views of held-out clouds."""
 
 import argparse
 from functools import partial
@@ -18,7 +14,6 @@ from easydict import EasyDict
 import numpy as np
 import torch
 
-from configs.models import architectures
 from datasets.dataloader import collate_fn_descriptor
 from datasets.indoor import IndoorDataset
 from lib.unsupervised_loss import UnsupervisedDistributionLoss
@@ -37,7 +32,9 @@ def evaluate(args):
     torch.set_num_threads(4)
     config = EasyDict(load_config(args.config))
     config.update(training_regime='unsupervised', compute_superpoints=False, w_superpoint_consistency=0.,
-                  self_view_probability=1., max_input_points=0)
+                  self_view_probability=1., max_input_points=0, pseudo_view_info=None,
+                  augment_noise=getattr(args,'noise',.005),self_view_noise=getattr(args,'noise',.005),
+                  self_view_keep_probability=getattr(args,'keep_probability',1.))
     if getattr(args, 'superpoint_matching', None) is not None:
         config.superpoint_matching = args.superpoint_matching
     if getattr(args,'partial_views',False):
@@ -47,7 +44,6 @@ def evaluate(args):
         config.self_view_crop = True
         config.augmentation_seed = args.seed
         config.self_view_overlap_range = args.overlap_range
-    config.architecture = architectures[config.dataset]
     if args.root:
         config.root = args.root
     if args.neighbor_backend:
@@ -59,7 +55,7 @@ def evaluate(args):
     generator = torch.Generator().manual_seed(args.seed)
     loader = torch.utils.data.DataLoader(dataset, batch_size=1, num_workers=args.workers,
         generator=generator, worker_init_fn=seed_worker,
-        collate_fn=partial(collate_fn_descriptor, config=config, neighborhood_limits=[]))
+        collate_fn=partial(collate_fn_descriptor, config=config))
     device = torch.device(args.device)
     model = UDPReg(config).to(device).eval()
     checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=False)
@@ -85,7 +81,7 @@ def evaluate(args):
             if device.type == 'cuda':
                 torch.cuda.synchronize(device)
             inference_seconds = time.perf_counter() - started
-            output['self_view'] = True  # Added after prediction; loss/scoring only.
+            output['self_view'] = True
             if generated_pairs is not None:
                 generated_pairs=generated_pairs.to(device)
                 output['self_view_pairs']=generated_pairs
@@ -101,15 +97,15 @@ def evaluate(args):
                 augmentation_pose_rmse_m=float(identity_rmse), inference_seconds=inference_seconds))
             if args.matching_mode:
                 from scripts.matching_diagnostic import score_generated_matching
-                modes=('legacy','conditional') if args.matching_mode=='all' else (args.matching_mode,)
+                modes=('legacy','conditional','nn','mnn') if args.matching_mode=='all' else (args.matching_mode,)
                 rows[-1]['matching']={mode:score_generated_matching(model,output,mode,1000,args.seed+index,generated_pairs)
                                       for mode in modes}
             rows[-1].update(target_points=len(target['points']), shared_points=len(source_ids),
                 shared_fraction_of_smaller=len(source_ids) / min(len(source['points']), len(target['points'])))
     summary = dict(checkpoint=str(args.checkpoint.resolve()), pairs=len(rows), seed=args.seed,
-        scope='Generated rigid-view diagnostic on held-out validation clouds; not real-pair benchmark accuracy',
-        real_annotations_used=False, augmentation_metadata_used_for_inference=False,
         full_benchmark=False, input_voxel_size_m=config.input_voxel_size, input_point_count_cap=None,
+        augmentation_noise=getattr(args,'noise',.005),
+        generated_point_keep_probability=getattr(args,'keep_probability',1.),
         generated_partial_views=config.get('self_view_crop',False),
         superpoint_matching=config.get('superpoint_matching',False),
         generated_overlap_range=config.get('self_view_overlap_range'),
@@ -148,12 +144,16 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--root')
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
-    parser.add_argument('--matching-mode',choices=('legacy','conditional','all'))
+    parser.add_argument('--matching-mode',choices=('legacy','conditional','nn','mnn','all'))
     parser.add_argument('--partial-views',action='store_true')
     parser.add_argument('--superpoint-matching', action='store_true', default=None)
     parser.add_argument('--overlap-range', nargs=2, type=float, metavar=('MIN', 'MAX'))
     parser.add_argument('--max-pairs', type=int, default=16)
     parser.add_argument('--seed', type=int, default=17)
+    parser.add_argument('--noise',type=float,default=.005,
+                        help='Use a fixed diagnostic noise amplitude across training configurations.')
+    parser.add_argument('--keep-probability',type=float,default=1.,
+                        help='Independently thin generated diagnostic views after cropping.')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--device', default='cuda')
     evaluate(parser.parse_args())

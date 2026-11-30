@@ -15,8 +15,7 @@ def prototype_knn(queries, references, k=8, chunk_size=2048):
     k = min(k, len(references))
     indices, distances = [], []
     for block in queries.split(chunk_size):
-        # Only chunk_size * num_prototypes distances exist at once. The
-        # retained result is N*k; no N*N or complete N*K matrix is stored.
+        # Queries are processed in chunks of chunk_size.
         cost = (block.to(dtype)[:, None] - references[None]).square().sum(-1)
         distance, index = cost.topk(k, dim=-1, largest=False, sorted=True)
         indices.append(index)

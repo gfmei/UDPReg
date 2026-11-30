@@ -1,4 +1,4 @@
-"""Cache full raw 3DMatch fragments as voxel representatives or barycenters, without a point cap."""
+"""Cache every occupied voxel of raw 3DMatch fragments as a representative point or barycenter."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor

@@ -17,8 +17,7 @@ import torch.nn.functional as F
 from easydict import EasyDict
 from tqdm import tqdm
 
-from configs.models import architectures
-from datasets.dataloader import calibrate_neighbors, collate_fn_descriptor
+from datasets.dataloader import collate_fn_descriptor
 from datasets.indoor import IndoorDataset
 from lib.benchmark import read_trajectory, read_trajectory_info
 from lib.clulib import fogmm
@@ -58,10 +57,8 @@ def ground_truth_map(split):
 
 
 def select_points(points, features, scores, count, rng):
-    # Only the RANSAC correspondence stage samples keypoints. The network
-    # extracts features from every input voxel, without a point-count cap.
     if len(points) < count:
-        # Match PREDATOR's fixed keypoint budget for small fragments.
+        # Sample with replacement to keep a fixed keypoint budget on small fragments.
         indices = torch.as_tensor(rng.choice(len(points), count, replace=True), device=points.device)
         points, features = points[indices], features[indices]
     elif len(points) > count:
@@ -74,7 +71,7 @@ def select_points(points, features, scores, count, rng):
 
 def evaluate(args):
     import open3d as o3d
-    if args.keypoints < 1 or args.max_pairs < 0:
+    if args.keypoints < 1 or args.max_pairs < 0 or getattr(args,'descriptor_keypoints',5000) < 1:
         raise ValueError('correspondence/keypoint budget must be positive; max-pairs must be nonnegative')
     config = EasyDict(load_config(args.config))
     config.setdefault('training_regime', 'unsupervised')
@@ -83,20 +80,32 @@ def evaluate(args):
         config.gmm_neighbor_backend=args.neighbor_backend
     if getattr(args,'registration_readout',None):
         config.registration_readout=args.registration_readout
+    if getattr(args, 'component_matching', None):
+        config.registration_component_matching = args.component_matching
     if getattr(args, 'superpoint_matching', None) is not None:
         config.superpoint_matching = args.superpoint_matching
     config.update(mode='val', compute_superpoints=False, w_superpoint_consistency=0., max_input_points=0)
     if args.root:
         config.root = args.root
-    config.architecture = architectures[config.dataset]
     setup_seed(args.seed)
     torch.set_num_threads(args.threads)
     o3d.utility.set_verbosity_level(o3d.utility.VerbosityLevel.Error)
     device = torch.device(args.device)
     unsupervised = config.get('training_regime') == 'unsupervised'
     args.method = args.method or ('udp' if unsupervised else 'points')
-    if args.method == 'udp' and not unsupervised:
-        raise ValueError('UDP correspondence evaluation requires an unsupervised UDPReg checkpoint/config.')
+    refit = getattr(args, 'refit_correspondences', False)
+    if refit and args.method not in ('udp', 'mnn'):
+        raise ValueError('Correspondence refitting requires --method udp or mnn')
+    rotation_views = getattr(args, 'rotation_views', 1)
+    ransac_validation = getattr(args, 'ransac_validation', 'full')
+    if ransac_validation != 'full' and args.method not in ('udp', 'mnn'):
+        raise ValueError('Alternative validation requires --method udp or mnn')
+    if ransac_validation == 'fixed' and refit:
+        raise ValueError('Fixed-pair RANSAC already performs correspondence-only local refitting')
+    if rotation_views != 1 and args.method != 'mnn':
+        raise ValueError('Rotation averaging requires --method mnn')
+    if args.method in ('udp','mnn') and not unsupervised:
+        raise ValueError('Unsupervised correspondence evaluation requires an unsupervised UDPReg checkpoint/config.')
     if unsupervised:
         from models.model import UDPReg
         model = UDPReg(config).to(device).eval()
@@ -113,16 +122,9 @@ def evaluate(args):
     indices = stratified_indices(full_info, args.max_pairs, args.seed)
     info = {key: [value[i] for i in indices] for key, value in full_info.items()}
     dataset = IndoorDataset(info, config, data_augmentation=False)
-    limit_path = args.checkpoint.parent.parent / 'neighborhood_limits.json'
-    if config.get('backbone', 'kpconv') == 'spconv':
-        limits = []
-    elif limit_path.exists():
-        limits = json.loads(limit_path.read_text())
-    else:
-        limits = calibrate_neighbors(dataset, config, collate_fn_descriptor, samples_threshold=1000).tolist()
     loader = torch.utils.data.DataLoader(dataset, batch_size=1, num_workers=args.workers,
         pin_memory=device.type == 'cuda', persistent_workers=args.workers > 0,
-        collate_fn=partial(collate_fn_descriptor, config=config, neighborhood_limits=limits))
+        collate_fn=partial(collate_fn_descriptor, config=config))
     truth = ground_truth_map(args.benchmark)
     if device.type == 'cuda':
         torch.cuda.reset_peak_memory_stats(device)
@@ -131,6 +133,7 @@ def evaluate(args):
     started = time.perf_counter()
     with torch.inference_mode(), (args.output / 'pairs.jsonl').open('w') as pairs_file:
         for index, batch in enumerate(tqdm(loader, desc=args.benchmark + '/' + args.method)):
+            unrotated_batch = batch if rotation_views > 1 else None
             source_path, target_path = Path(info['src'][index]), Path(info['tgt'][index])
             scene = source_path.parent.name
             source_id, target_id = int(source_path.stem.split('_')[-1]), int(target_path.stem.split('_')[-1])
@@ -147,7 +150,12 @@ def evaluate(args):
                     features, overlap = output['features'], output['overlap']
                     saliency = torch.ones_like(overlap)
                 else:
-                    features, overlap, saliency = model.encode(batch) if unsupervised else model(batch)
+                    if rotation_views > 1:
+                        from lib.rotation_averaging import rotation_average_encoding
+                        features, overlap, saliency = rotation_average_encoding(
+                            model, unrotated_batch, config, rotation_views, device)
+                    else:
+                        features, overlap, saliency = model.encode(batch) if unsupervised else model(batch)
             features = F.normalize(features.float(), dim=-1)
             scores = overlap.float() if unsupervised else overlap.float() * saliency.float()
             if device.type == 'cuda':
@@ -161,13 +169,23 @@ def evaluate(args):
             matching_started = time.perf_counter()
             matches = None
             predicted_correspondences = None
-            if args.method == 'udp':
-                pairs, confidence = model.point_correspondences(output)
+            if args.method in ('udp','mnn'):
+                if args.method == 'udp':
+                    pairs, confidence = model.point_correspondences(output)
+                else:
+                    from lib.descriptor_matching import descriptor_correspondences
+                    pairs,confidence=descriptor_correspondences(
+                        dict(points=source,features=source_features),dict(points=target,features=target_features),
+                        keypoints=getattr(args,'descriptor_keypoints',5000),seed=args.seed+int(indices[index]))
                 predicted_correspondences = len(pairs)
                 if len(pairs) > args.keypoints:
-                    probability = confidence.cpu().numpy().astype(np.float64).clip(min=1e-12)
-                    take = rng.choice(len(pairs), args.keypoints, replace=False, p=probability / probability.sum())
-                    pairs = pairs[torch.as_tensor(take, device=pairs.device)]
+                    if args.method == 'mnn':
+                        take = confidence.topk(args.keypoints).indices
+                    else:
+                        probability = confidence.cpu().numpy().astype(np.float64).clip(min=1e-12)
+                        take = rng.choice(len(pairs), args.keypoints, replace=False, p=probability / probability.sum())
+                        take = torch.as_tensor(take,device=pairs.device)
+                    pairs, confidence = pairs[take], confidence[take]
                 matches = pairs.cpu().numpy().astype(np.int32)
                 a, b = source.cpu().numpy(), target.cpu().numpy()
                 if len(matches):
@@ -203,6 +221,9 @@ def evaluate(args):
                     a, da = [item.cpu().numpy() for item in pooled[0]]
                     b, db = [item.cpu().numpy() for item in pooled[1]]
                     gmm_used = True
+            if ransac_validation == 'matched':
+                from lib.ransac_validation import matched_validation_clouds
+                a, b, matches = matched_validation_clouds(a, b, matches)
             source_pcd, target_pcd = o3d.geometry.PointCloud(), o3d.geometry.PointCloud()
             source_pcd.points, target_pcd.points = o3d.utility.Vector3dVector(a), o3d.utility.Vector3dVector(b)
             o3d.utility.random.seed(args.seed + int(indices[index]))
@@ -212,11 +233,29 @@ def evaluate(args):
             checkers = [o3d.pipelines.registration.CorrespondenceCheckerBasedOnEdgeLength(.9),
                         o3d.pipelines.registration.CorrespondenceCheckerBasedOnDistance(args.ransac_distance)]
             has_matches = matches is None or len(matches) >= 3
-            if matches is not None and has_matches:
+            candidate_choice, candidate_support = None, None
+            if ransac_validation == 'fixed' and has_matches:
+                from lib.paired_ransac import paired_ransac
+                prediction = paired_ransac(a, b, matches, seed=args.seed + int(indices[index]),
+                                          iterations=args.ransac_iterations, radius=args.ransac_distance)
+            elif matches is not None and has_matches:
                 registration = o3d.pipelines.registration.registration_ransac_based_on_correspondence(
                     source_pcd, target_pcd, o3d.utility.Vector2iVector(matches), args.ransac_distance,
                     estimation, 3, checkers, criteria)
                 prediction = np.asarray(registration.transformation)
+                if ransac_validation == 'consensus':
+                    from lib.ransac_validation import matched_validation_clouds, select_correspondence_pose
+                    matched_a, matched_b, local = matched_validation_clouds(a, b, matches)
+                    matched_source, matched_target = o3d.geometry.PointCloud(), o3d.geometry.PointCloud()
+                    matched_source.points = o3d.utility.Vector3dVector(matched_a)
+                    matched_target.points = o3d.utility.Vector3dVector(matched_b)
+                    o3d.utility.random.seed(args.seed + int(indices[index]))
+                    alternative = o3d.pipelines.registration.registration_ransac_based_on_correspondence(
+                        matched_source, matched_target, o3d.utility.Vector2iVector(local), args.ransac_distance,
+                        estimation, 3, checkers, criteria)
+                    prediction, candidate_choice, candidate_support = select_correspondence_pose(
+                        a, b, matches, confidence.cpu().numpy(),
+                        [prediction, np.asarray(alternative.transformation)], args.ransac_distance)
             elif matches is not None:
                 prediction = np.eye(4)
             else:
@@ -227,6 +266,11 @@ def evaluate(args):
                     estimation, 3, checkers, criteria)
                 prediction = np.asarray(registration.transformation)
             ransac_seconds = time.perf_counter() - ransac_started
+            if refit:
+                from lib.correspondence_refit import refit_correspondence_pose
+                refit_started = time.perf_counter()
+                prediction = refit_correspondence_pose(a, b, matches, prediction, args.ransac_distance)
+                refit_seconds = time.perf_counter() - refit_started
             rotation_error, translation_error = pose_errors(prediction, gt)
             error = float(np.sqrt(max(0, redwood_error_squared(np.linalg.inv(gt) @ prediction, information))))
             row = dict(index=int(indices[index]), scene=scene, source=str(source_path), target=str(target_path),
@@ -244,6 +288,11 @@ def evaluate(args):
                        rotation_error_degrees=rotation_error, translation_error_meters=translation_error,
                        inference_seconds=inference_seconds, matching_seconds=matching_seconds, gmm_seconds=gmm_seconds,
                        ransac_seconds=ransac_seconds, model_and_registration_seconds=time.perf_counter() - tick)
+            if refit:
+                row['correspondence_refit_seconds'] = refit_seconds
+            if ransac_validation == 'consensus':
+                row['ransac_candidate_choice'] = candidate_choice
+                row['ransac_candidate_support'] = candidate_support.tolist() if candidate_support is not None else None
             rows.append(row)
             transforms.append(prediction)
             pairs_file.write(json.dumps(row) + '\n')
@@ -262,26 +311,36 @@ def evaluate(args):
             registration_recall=float(np.mean([row['registration_success'] for row in eligible])) if eligible else None,
             feature_match_recall=float(np.mean([row['feature_match_success'] for row in items])))
     scene_recalls = [row['registration_recall'] for row in scenes.values() if row['registration_recall'] is not None]
-    summary = dict(benchmark=args.benchmark, backbone=config.get('backbone', 'kpconv'),
+    summary = dict(benchmark=args.benchmark, backbone=config.get('backbone', 'spconv'),
         training_regime=config.get('training_regime', 'supervised_legacy'),
-        ground_truth_used_for_inference=False, evaluation_reference='OCFNet correspondence-based RANSAC' if args.method == 'udp' else 'legacy descriptor diagnostic',
-        timing_scope='Inference includes learned GMM/component matching; matching includes patch OT' if args.method == 'udp' else 'legacy descriptor/EM stages',
         method=args.method, checkpoint=str(args.checkpoint.resolve()),
         checkpoint_epoch=checkpoint_epoch, evaluated_pairs=len(rows), total_benchmark_pairs=len(full_info['src']),
         full_benchmark=len(rows) == len(full_info['src']), input_voxel_size=config.input_voxel_size,
         uninformative_ground_truth_pairs=sum(not row['information_valid'] for row in rows),
         input_voxel_method=config.get('input_voxel_method', 'barycenter'),
-        input_point_count_cap=None, feature_matching_keypoints=args.keypoints if args.method != 'udp' else None,
-        correspondence_budget=args.keypoints if args.method == 'udp' else None,
+        input_point_count_cap=None,
+        feature_matching_keypoints=(getattr(args,'descriptor_keypoints',5000) if args.method=='mnn'
+                                    else args.keypoints if args.method != 'udp' else None),
+        correspondence_budget=args.keypoints if args.method in ('udp','mnn') else None,
         registration_keypoints=args.keypoints if args.method == 'points' else None,
         gmm_fallback_pairs=sum(not row['gmm_used'] for row in rows) if args.method == 'gmm' else 0, seed=args.seed,
         registration_protocol=dict(information_rmse_threshold=.2, exclude_consecutive_fragments=True,
             uninformative_information='counted_as_failure',
             ransac_distance=args.ransac_distance, ransac_iterations=args.ransac_iterations,
-            ransac_confidence=.999, mutual_feature_matching=args.method != 'udp', refinement='none'),
+            ransac_confidence=None if ransac_validation == 'fixed' else .999,
+            mutual_feature_matching=args.method != 'udp',
+            ransac_validation=ransac_validation,
+            ransac_candidates=2 if ransac_validation == 'consensus' else 1,
+            hypothesis_scoring='fixed_correspondence_inlier_count' if ransac_validation == 'fixed' else 'pointcloud_nearest_neighbor',
+            refinement='correspondence_inliers' if refit or ransac_validation == 'fixed' else 'none',
+            **(dict(refit_iterations=3 if ransac_validation == 'fixed' else 5,
+                    refit_distance=args.ransac_distance,
+                    minimum_refit_inliers=3 if ransac_validation == 'fixed' else 6)
+               if refit or ransac_validation == 'fixed' else {})),
         gmm_settings=(dict(total_components=config.n_clu, outlier_component=True, learned_posterior=True,
                           posterior=model.posterior.mode, radius_m=model.posterior.radius,
                           registration_readout=config.get('registration_readout','legacy'),
+                          component_matching=config.get('registration_component_matching', 'mutual'),
                           superpoint_matching=config.get('superpoint_matching', False),
                           pose_teacher=config.get('pose_teacher','least_squares'),
                           neighbor_backend=model.posterior.neighbor_backend,
@@ -308,6 +367,12 @@ def evaluate(args):
         duration_seconds=time.perf_counter() - started, scenes=scenes)
     if device.type == 'cuda':
         summary['peak_allocated_mib'] = torch.cuda.max_memory_allocated(device) / 2 ** 20
+    if refit:
+        summary['median_correspondence_refit_ms'] = float(np.median([
+            row['correspondence_refit_seconds'] for row in rows])) * 1000
+    if rotation_views > 1:
+        summary['descriptor_rotation_views'] = rotation_views
+        summary['descriptor_rotations'] = ['identity', 'x90', 'y90', 'z90'][:rotation_views]
     (args.output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     np.savez_compressed(args.output / 'transforms.npz', indices=indices, transforms=np.asarray(transforms))
     print(json.dumps(summary, indent=2), flush=True)
@@ -320,19 +385,29 @@ def main():
     parser.add_argument('--root')
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
     parser.add_argument('--registration-readout',choices=('legacy','conditional'))
+    parser.add_argument('--component-matching', choices=('mutual', 'threshold'),
+                        help='Select mutual-best or thresholded GMM component pairs.')
     parser.add_argument('--superpoint-matching', action='store_true', default=None)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--benchmark', choices=('3DMatch', '3DLoMatch'), default='3DMatch')
-    parser.add_argument('--method', choices=('udp', 'points', 'gmm'))
+    parser.add_argument('--method', choices=('udp', 'mnn', 'points', 'gmm'))
     parser.add_argument('--max-pairs', type=int, default=0)
     parser.add_argument('--device', default='cuda')
     parser.add_argument('--workers', type=int, default=4)
     parser.add_argument('--threads', type=int, default=4)
     parser.add_argument('--correspondences', '--keypoints', dest='keypoints', type=int, default=1000,
                         help='Predicted correspondence budget for UDP; keypoint budget for legacy diagnostics.')
+    parser.add_argument('--descriptor-keypoints',type=int,default=5000,
+                        help='Post-encoder keypoint sample for --method mnn; encoder inputs remain complete.')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--ransac-distance', type=float, default=.05)
     parser.add_argument('--ransac-iterations', type=int, default=50000)
+    parser.add_argument('--refit-correspondences', action='store_true',
+                        help='Refit RANSAC inliers within the same predicted-pair budget; no ICP.')
+    parser.add_argument('--rotation-views', type=int, choices=(1, 2, 4), default=1,
+                        help='Average descriptors from fixed joint rotations for spconv MNN readout.')
+    parser.add_argument('--ransac-validation', choices=('full', 'matched', 'consensus', 'fixed'), default='full',
+                        help='Use full clouds, predicted endpoints, two candidates, or RANSAC scored on fixed pair identities.')
     parser.add_argument('--clusters', type=int, default=128)
     parser.add_argument('--gmm-k', type=int, default=8)
     parser.add_argument('--gmm-window', type=int, default=32)

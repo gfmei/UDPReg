@@ -7,11 +7,7 @@ from torch.nn import functional as F
 
 
 def confidence_weighted_kl(log_probability, teacher, valid, support=None, confidence_floor=.1):
-    """Ignore unsupported rows and reduce the influence of ambiguous teachers.
-
-    Subtracting teacher entropy alone changes the reported value, not its
-    gradient. Confidence weighting is the actual change to the optimization.
-    """
+    """Ignore unsupported rows and reduce the influence of ambiguous teachers."""
     count = valid.sum(-1)
     entropy = -(teacher * teacher.clamp(min=1e-12).log()).sum(-1)
     confidence = (1 - entropy / count.clamp(min=2).float().log()).clamp(confidence_floor, 1)
@@ -35,8 +31,8 @@ def spatial_infonce(scores, positive, reference_positions, exclusion_radius):
 def reliable_component_pairs(output, config):
     """Select pseudo positives using transport cycles and rigid length invariance.
 
-    Source/target frames are unaligned. Compare within-cloud pair distances,
-    never their absolute cross-cloud coordinates or true inter-cloud pose.
+    Source/target frames are unaligned, so only within-cloud pair distances
+    are compared.
     """
     pairs = output['component_matches']
     empty = (pairs[:0], output['component_confidence'][:0])
@@ -79,7 +75,7 @@ def feature_moments(features, max_points=2048, std_floor=.5):
     """VICReg-inspired variance/covariance terms on bounded unit descriptors.
 
     sqrt(D) scaling puts isotropic unit descriptors near unit per-channel
-    variance. This is an adaptation, not the full two-view VICReg objective.
+    variance.
     """
     if len(features) < 2:
         zero = features.sum() * 0

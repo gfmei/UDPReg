@@ -1,7 +1,6 @@
 import importlib.util
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -29,7 +28,7 @@ class SparseCollateTests(unittest.TestCase):
         self.assertTrue((result['voxel_coords'][:, 1:] >= 0).all())
         self.assertTrue((result['voxel_offsets'] % 8 == 0).all())
 
-    def test_sparse_data_loader_needs_no_kpconv_calibration(self):
+    def test_sparse_data_loader_maps_every_input_point(self):
         from datasets.dataloader import get_dataloader
         from tests.test_pipeline import config
         cfg = config()
@@ -41,10 +40,7 @@ class SparseCollateTests(unittest.TestCase):
             config = cfg
             def __len__(self): return 1
             def __getitem__(self, index): return sample
-        with patch('datasets.dataloader.calibrate_neighbors', side_effect=AssertionError('KPConv calibration called')):
-            loader, limits = get_dataloader(Dataset(), num_workers=0)
-            batch = next(iter(loader))
-        self.assertEqual(limits, [])
+        batch = next(iter(get_dataloader(Dataset(), num_workers=0)))
         self.assertNotIn('neighbors', batch)
         self.assertEqual(len(batch['points'][0]), 100)
         self.assertEqual(len(batch['voxel_inverse']), 100)
@@ -98,7 +94,7 @@ class SparseModelTests(unittest.TestCase):
         target = rng.uniform(-.25, .25, (50, 3)).astype(np.float32)
         sample = (points, target, np.ones((64, 1)), np.ones((50, 1)), np.eye(3), np.zeros(3),
                   np.empty((0, 2), dtype=np.int64), points, target, torch.ones(1))
-        batch = collate_fn_descriptor([sample], cfg, [])
+        batch = collate_fn_descriptor([sample], cfg)
         batch = {key: [x.cuda() for x in value] if isinstance(value, list) else value.cuda()
                  for key, value in batch.items()}
         model = build_model(cfg).cuda()

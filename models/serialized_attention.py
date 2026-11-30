@@ -1,6 +1,6 @@
 """Multi-curve patch attention and adjacent-pair, axis-interleaved 3D RoPE.
 
-Spatial self-attention follows the PTv3 serialization/patch idea. Cross-cloud
+Self-attention works within patches of space-filling-curve orderings. Cross-cloud
 attention uses global pooled tokens: source and target are unaligned, so their
 absolute spatial coordinates must not define cross-attention neighborhoods.
 """
@@ -18,8 +18,8 @@ from models.serialization import ORDERS, serialize_points
 class InterleavedRoPE3D(nn.Module):
     """Rotate adjacent channel pairs, assigning successive pairs to x, y, z.
 
-    Unlike axis chunks, this handles head widths such as 64. An odd final
-    channel is left unchanged. RoPE is applied to queries/keys, never values.
+    Any head width is supported; an odd final channel is left unchanged.
+    RoPE is applied to queries and keys only.
     """
     def __init__(self, head_dim, base=10000.0, coord_scale=1.0):
         super().__init__()
@@ -47,8 +47,8 @@ class InterleavedRoPE3D(nn.Module):
 class MultiCurveAttention(nn.Module):
     """Give each head one curve, rotating curve assignment between blocks.
 
-    Each head attends within fixed-size serialized patches. A shorter tail is
-    processed separately, without padded keys or a large attention mask.
+    Each head attends within fixed-size serialized patches; a shorter final
+    patch is processed separately.
     """
     def __init__(self, channels, heads, patch_size=128, rope_base=10000., rope_scale=1., order_offset=0, patch_shift=0):
         super().__init__()
@@ -90,8 +90,7 @@ class MultiCurveAttention(nn.Module):
         q, k, v = self.qkv(x).reshape(b, n, 3, self.heads, self.dim).permute(2, 0, 3, 1, 4).unbind(0)
         q, k = self.rope(q, positions), self.rope(k, positions)
         curves = orders.shape[1]
-        # Heads are independent in SDPA, so each can use a different point
-        # permutation in the same fused call rather than looping over curves.
+        # Each head uses its own curve permutation within one SDPA call.
         curve_ids = (torch.arange(self.heads, device=orders.device) + self.order_offset) % curves
         permutation = orders[:, curve_ids, :, None].expand(b, self.heads, n, self.dim)
         inverse = inverses[:, curve_ids, :, None].expand_as(permutation)

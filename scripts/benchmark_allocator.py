@@ -1,8 +1,4 @@
-"""Compare CUDA allocator reservation on identical augmented training steps.
-
-Probe weights are disposable and never replace the evaluated checkpoint.
-Run this after accuracy evaluation, with no other GPU work in progress.
-"""
+"""Compare CUDA allocator reservation on identical augmented training steps."""
 
 import argparse
 import hashlib
@@ -63,7 +59,7 @@ def measure(args):
         output = folder/name
         env = dict(os.environ, OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='1',
                    PYTORCH_CUDA_ALLOC_CONF=setting)
-        # Newer PyTorch aliases must not override the explicit setting.
+        # Use only PYTORCH_CUDA_ALLOC_CONF for this run.
         env.pop('PYTORCH_ALLOC_CONF', None)
         log = folder/(name+'.log')
         if not args.summarize_existing:
@@ -81,13 +77,10 @@ def measure(args):
                      if key != 'points_per_second'} for name, row in results.items()}
     assert inputs['native'] == inputs['expandable']
     assert hashlib.sha256(args.checkpoint.read_bytes()).hexdigest() == initial_hash
-    record = dict(scope='Isolated resource probes, not accuracy training or convergence evidence.',
-        checkpoint=str(args.checkpoint.resolve()), checkpoint_sha256=initial_hash,
-        evaluated_checkpoint_modified=False, pairs=args.pairs, augmentation=True,
+    record = dict(checkpoint=str(args.checkpoint.resolve()), checkpoint_sha256=initial_hash,
+        pairs=args.pairs, augmentation=True,
         gpu=torch.cuda.get_device_name(), torch_version=torch.__version__, input_voxel_size_m=dataset['input_voxel_size'],
-        input_point_count_cap=None, results=results,
-        timing_note='One paired probe; includes all steps and cold process/model state. No statistical speedup claim.',
-        reference='https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf')
+        input_point_count_cap=None, results=results)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2, allow_nan=False)+'\n')
     return record

@@ -1,7 +1,6 @@
 """Unsupervised UDPReg: learned sparse posteriors in geometry/feature space.
 
-The method follows the UDPReg probabilistic consistency framework. No real
-pose, overlap annotation or correspondence annotation enters this module.
+The method follows the UDPReg probabilistic consistency framework.
 """
 
 import math
@@ -38,30 +37,49 @@ class UDPReg(nn.Module):
         self.log_posterior_temperature = nn.Parameter(torch.tensor(math.log(config.get('posterior_temperature', .2))))
 
     def encode(self, batch):
-        # Enforce the boundary for direct inference as well as Trainer calls.
-        # Generated-view identity is a loss target, never an encoder input.
         inputs = {key:value for key,value in batch.items()
-                  if key not in ('rot', 'trans', 'correspondences', 'spts') and not key.startswith('self_view')}
+                  if key not in ('rot', 'trans', 'correspondences', 'spts', 'teacher_pose', 'pair_metadata')
+                  and not key.startswith(('self_view', 'pseudo_view'))}
         return self.encoder(inputs)
 
     def forward(self, batch):
+        """Encode every pair of the batch together, then read out each pair.
+
+        Returns the output dict of a single-pair batch, or a list with one
+        output dict per pair for a multi-pair batch.
+        """
         features, overlap, _ = self.encode(batch)
+        lengths = batch['stack_lengths'][0].tolist()
+        if len(lengths) < 2 or len(lengths) % 2:
+            raise ValueError('a batch must stack source/target clouds in pairs')
         with torch.cuda.amp.autocast(enabled=False):
             features = F.normalize(features.float(), dim=-1)
             overlap = overlap.float() * (1 - 2e-5) + 1e-5
             embedding = F.normalize(self.cluster(features), dim=-1)
             temperature = self.log_posterior_temperature.exp().clamp(.03, 1.)
-            split = int(batch['stack_lengths'][0][0])
             points = batch['points'][0].float()
-            source = posterior_distribution(points[:split], features[:split], overlap[:split],
-                                             embedding[:split], temperature, self.config, self.posterior)
-            target = posterior_distribution(points[split:], features[split:], overlap[split:],
-                                             embedding[split:], temperature, self.config, self.posterior)
+            labels = None
             if self.config.get('superpoint_matching', False) or self.config.get('w_superpoint_consistency', 0) > 0:
                 labels = batch.get('spts', [None])[0]
                 if (labels is None or labels.ndim != 1 or len(labels) != len(points) or
                         labels.dtype not in (torch.int32, torch.int64)):
                     raise ValueError('Superpoint support needs one geometry-derived integer label per point')
+        outputs, start = [], 0
+        for pair in range(len(lengths) // 2):
+            split, end = start + lengths[2 * pair], start + lengths[2 * pair] + lengths[2 * pair + 1]
+            window = slice(start, end)
+            outputs.append(self._pair_forward(points[window], features[window], overlap[window],
+                embedding[window], None if labels is None else labels[window], split - start, temperature))
+            start = end
+        return outputs[0] if len(outputs) == 1 else outputs
+
+    def _pair_forward(self, points, features, overlap, embedding, labels, split, temperature):
+        with torch.cuda.amp.autocast(enabled=False):
+            source = posterior_distribution(points[:split], features[:split], overlap[:split],
+                                             embedding[:split], temperature, self.config, self.posterior)
+            target = posterior_distribution(points[split:], features[split:], overlap[split:],
+                                             embedding[split:], temperature, self.config, self.posterior)
+            if labels is not None:
                 source['superpoint_labels'], target['superpoint_labels'] = labels[:split], labels[split:]
             # Matching and pose form the stopped-gradient teacher. Learning
             # gradients pass through predicted posteriors and pooled features.
@@ -122,8 +140,8 @@ class UDPReg(nn.Module):
     def point_correspondences(self, output):
         """Distribution-level matching followed by bounded patch-level OT.
 
-        This follows UDPReg's coarse-to-fine readout. Evaluation can pass the
-        resulting pairs to OCFNet's correspondence-based RANSAC criterion.
+        Coarse-to-fine readout; the resulting pairs are used for
+        correspondence-based RANSAC.
         """
         source, target = output['source'], output['target']
         pairs = output['component_matches']
@@ -131,10 +149,16 @@ class UDPReg(nn.Module):
         readout = self.config.get('registration_readout','legacy')
         if readout not in ('legacy','conditional'):
             raise ValueError('registration_readout must be legacy or conditional')
+        matching = self.config.get('registration_component_matching', 'mutual')
+        if matching not in ('mutual', 'threshold'):
+            raise ValueError('registration_component_matching must be mutual or threshold')
+        if matching == 'threshold' and readout != 'conditional':
+            raise ValueError('Threshold component matching requires the conditional readout')
         if readout == 'conditional':
             transport=gaussian_transport(source,target,self.config,normalize_inliers=True)
             pairs,component_confidence=symmetric_component_matches(transport,
-                self.config.get('component_match_threshold',.1),self.config.get('max_component_matches',128))
+                self.config.get('component_match_threshold',.1),self.config.get('max_component_matches',128),
+                mutual=matching == 'mutual')
         baseline = self._match_patches(source, target, pairs, component_confidence, readout)
         if not self.config.get('superpoint_matching', False):
             return baseline

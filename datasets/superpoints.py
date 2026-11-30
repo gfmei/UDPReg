@@ -1,4 +1,4 @@
-"""Geometry-only superpoint labels with a bounded per-worker memory cache."""
+"""Superpoint labels with a per-worker memory cache."""
 
 from collections import OrderedDict
 

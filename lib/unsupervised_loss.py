@@ -1,7 +1,8 @@
 """Unsupervised local distribution, reliable matching and descriptor objectives.
 
 Method source: Unsupervised Deep Probabilistic Approach for Partial Point Cloud Registration (CVPR 2023).
-Only the network's own distribution matching estimates the inter-cloud pose.
+Optional frozen geometry-only teacher pairs can supply fine descriptor targets, and an
+optional frozen geometry-only teacher pose can drive the GMM cross-consistency.
 """
 
 import torch
@@ -13,6 +14,15 @@ from lib.unsupervised_regularizers import (confidence_weighted_kl, feature_momen
                                           reliable_component_pairs, spatial_infonce)
 
 
+def _within(queries, points, radius, chunk=2048):
+    """Whether each query has a point within `radius` (chunked exact search)."""
+    found = []
+    for start in range(0, len(queries), chunk):
+        distance = torch.cdist(queries[start:start + chunk], points)
+        found.append((distance.amin(-1) <= radius).float())
+    return torch.cat(found) if found else queries.new_zeros(0)
+
+
 class UnsupervisedDistributionLoss(nn.Module):
     def __init__(self, config):
         super().__init__()
@@ -20,6 +30,10 @@ class UnsupervisedDistributionLoss(nn.Module):
         self.temperature = config.get('contrastive_temperature', .1)
         if not 0 <= config.get('w_superpoint_consistency', 0.) < float('inf'):
             raise ValueError('Superpoint consistency weight must be finite and nonnegative')
+        if not 0 <= config.get('w_pseudo_view', 0.) < float('inf'):
+            raise ValueError('Geometry-teacher descriptor weight must be finite and nonnegative')
+        if not 0 <= config.get('w_teacher_overlap', 0.) < float('inf') or config.get('teacher_overlap_radius', 1.) <= 0:
+            raise ValueError('Geometry-teacher overlap weight must be finite/nonnegative with a positive radius')
         if config.get('self_transport_prior','uniform') not in ('uniform','overlap'):
             raise ValueError('self_transport_prior must be uniform or overlap')
         negatives = config.get('self_view_unmatched_samples', 0)
@@ -32,9 +46,8 @@ class UnsupervisedDistributionLoss(nn.Module):
             raise ValueError('Positive temperature, at least 2 regularization points and 3 pseudo matches are required')
 
     def self_loss(self, distribution):
-        # Inlier mixture masses were pooled with predicted overlap weights.
-        # Conditioning the point measure on the same weights makes their local
-        # transport marginals jointly feasible even on disconnected supports.
+        # Optionally weight the point measure by predicted overlap, like the
+        # overlap-weighted component masses.
         point_mass = distribution['overlap'] if self.config.get('self_transport_prior','uniform')=='overlap' else None
         target, residual = local_teacher(distribution['points'], distribution['centers'],
             distribution['neighbors'], distribution['mass'], self.config.get('self_transport_epsilon', .05),
@@ -69,10 +82,46 @@ class UnsupervisedDistributionLoss(nn.Module):
         return (spatial_infonce(scores, positive_indices, points[first], radius).mean() +
                 spatial_infonce(scores.T, positive_indices, centers[active], radius).mean()) / 2
 
+    def frozen_pose(self, output):
+        """Replace the network's own pose estimate with a frozen geometry-only teacher pose.
+
+        The pose comes from coordinates only (FPFH/SC2/ICP/pose-graph for real pairs,
+        the known transform for generated views). It associates GMM components for the
+        cross-consistency and component contrast.
+        """
+        if not self.config.get('frozen_pose_teacher', False):
+            return output
+        pose = output.get('teacher_pose')
+        source, target = output['source'], output['target']
+        if pose is None:
+            # No teacher for this pair: do not fall back to the self-estimated pose.
+            if self.config.get('frozen_pose_fallback', 'none') == 'none':
+                output['pose_valid'] = output['pose_valid'].new_tensor(False)
+                output['teacher_component_matches'] = None
+            return output
+        from lib.fpfh import matched_components
+        pose = pose.to(source['centers'].device).float().detach()
+        radius = self.config.get('teacher_component_radius', self.config.get('estimated_pose_radius', .3))
+        pairs, confidence = matched_components(source['centers'].detach(), target['centers'].detach(), pose, radius)
+        active = (source['mass'][pairs[:, 0]] > 1e-8) & (target['mass'][pairs[:, 1]] > 1e-8)
+        pairs, confidence = pairs[active], confidence[active]
+        output.update(pose=pose, pose_valid=pose.new_tensor(len(pairs) >= 3, dtype=torch.bool),
+                      pose_component_matches=pairs, pose_component_confidence=confidence,
+                      teacher_component_matches=pairs, teacher_component_confidence=confidence)
+        return output
+
     def pseudo_loss(self, output):
-        pairs, confidence = reliable_component_pairs(output, self.config)
         source, target = output['source'], output['target']
         zero = (source['features'].sum() + target['features'].sum()) * 0
+        if 'teacher_component_matches' in output:
+            # Components associated under the frozen pose: geometric positives.
+            pairs, confidence = output['teacher_component_matches'], output.get('teacher_component_confidence')
+            if pairs is None or len(pairs) < self.config.get('pseudo_min_pairs', 3):
+                return zero, zero.detach(), zero.detach()
+            denominator = len(pairs)
+        else:
+            pairs, confidence = reliable_component_pairs(output, self.config)
+            denominator = len(output['component_matches'])
         if not len(pairs):
             return zero, zero.detach(), zero.detach()
         source_features = F.normalize(source['feature_centers'], dim=-1)
@@ -82,9 +131,8 @@ class UnsupervisedDistributionLoss(nn.Module):
         radius = self.config.get('contrastive_exclusion_radius', .2)
         forward = spatial_infonce(scores[a], b, target['centers'], radius)
         backward = spatial_infonce(scores.T[b], a, source['centers'], radius)
-        # Divide by candidate count rather than accepted confidence mass: weak
-        # pseudo positives must not acquire a full-strength normalized gradient.
-        loss = ((forward + backward) * confidence).sum() / (2 * max(1, len(output['component_matches'])))
+        # Normalize by the candidate count, so low-confidence pseudo positives keep a small weight.
+        loss = ((forward + backward) * confidence).sum() / (2 * max(1, denominator))
         fraction = scores.new_tensor(len(pairs) / max(1, len(output['component_matches'])))
         return loss, fraction, confidence.mean()
 
@@ -116,7 +164,7 @@ class UnsupervisedDistributionLoss(nn.Module):
             candidates = []
             for column, side in enumerate(('source', 'target')):
                 unmatched = torch.ones(len(output[side]['features']), dtype=torch.bool, device=pairs.device)
-                # Exclude every shared identity, including unsampled positives.
+                # Negatives exclude every shared identity.
                 unmatched[pairs[:, column]] = False
                 available = unmatched.nonzero(as_tuple=True)[0]
                 chosen = torch.linspace(0, max(0, len(available) - 1), min(negative_budget, len(available)),
@@ -137,18 +185,69 @@ class UnsupervisedDistributionLoss(nn.Module):
         return (forward.mean() + backward.mean()) / 2, scores.new_tensor(1.), repeatability, positive_cosine
 
     def self_view_overlap_loss(self, output):
-        """Visibility known only from our own crop operation; no real labels."""
+        """Visibility objective for generated views."""
         zero = sum(output[side]['overlap'].sum() for side in ('source', 'target')) * 0
         pairs = output.get('self_view_pairs')
         if not bool(output.get('self_view', False)) or pairs is None:
             return zero
+        visibility = output.get('self_view_visibility')
+        if visibility is not None:
+            lengths = [len(output[side]['overlap']) for side in ('source', 'target')]
+            if visibility.ndim != 1 or len(visibility) != sum(lengths):
+                raise ValueError('generated visibility needs one target per generated point')
+            if not torch.isfinite(visibility).all() or not ((visibility >= 0) & (visibility <= 1)).all():
+                raise ValueError('generated visibility targets must be finite probabilities')
+            visible_targets = visibility.split(lengths)
         losses = []
         for column, side in enumerate(('source', 'target')):
             overlap = output[side]['overlap']
-            visible = torch.zeros_like(overlap)
-            visible[pairs[:, column]] = 1
+            if visibility is None:
+                visible = torch.zeros_like(overlap)
+                visible[pairs[:, column]] = 1
+            else:
+                visible = visible_targets[column].to(overlap)
             losses.append(F.binary_cross_entropy(overlap.clamp(1e-6, 1 - 1e-6), visible))
         return sum(losses) / 2
+
+    def teacher_overlap_loss(self, output):
+        """Overlap targets for real pairs from the frozen geometry-only teacher pose.
+
+        A point is visible when, under the teacher transform, the other cloud has a
+        point within `teacher_overlap_radius`. Generated views keep their exact
+        visibility objective.
+        """
+        source, target = output['source'], output['target']
+        zero = (source['overlap'].sum() + target['overlap'].sum()) * 0
+        pose = output.get('teacher_pose')
+        if (not self.config.get('w_teacher_overlap', 0.) or pose is None
+                or not bool(output.get('pseudo_view', False)) or bool(output.get('self_view', False))):
+            return zero
+        radius = self.config.get('teacher_overlap_radius', self.config.get('overlap_radius', .0375))
+        with torch.no_grad():
+            pose = pose.to(source['points'].device).float()
+            moved = source['points'].float() @ pose[:3, :3].T + pose[:3, 3]
+            fixed = target['points'].float()
+            visible = (_within(moved, fixed, radius), _within(fixed, moved, radius))
+        losses = []
+        for distribution, label in zip((source, target), visible):
+            overlap = distribution['overlap'].clamp(1e-6, 1 - 1e-6)
+            # Class-balanced, as low-overlap pairs have few visible points.
+            positive = label.mean()
+            weight = torch.where(label > .5, 1 - positive, positive)
+            losses.append((weight * F.binary_cross_entropy(overlap, label, reduction='none')).mean())
+        return sum(losses) / 2
+
+    def pseudo_view_loss(self, output):
+        """Frozen coordinate-only teacher pairs, kept distinct from generated IDs."""
+        zero = sum(output[side]['features'].sum() for side in ('source', 'target')) * 0
+        if not self.config.get('w_pseudo_view', 0.) or not bool(output.get('pseudo_view', False)):
+            return zero, zero.detach()
+        pairs = output.get('pseudo_view_pairs')
+        if pairs is None or len(pairs) < 2:
+            raise ValueError('An active geometry teacher needs at least two predicted point pairs')
+        view = dict(output, self_view=True, self_view_pairs=pairs)
+        loss, active, _, _ = self.self_view_loss(view)
+        return loss, active
 
     def cross_loss(self, output):
         source, target = output['source'], output['target']
@@ -162,7 +261,6 @@ class UnsupervisedDistributionLoss(nn.Module):
         a, b = pairs.unbind(-1)
         source_centers = source['centers'][a] @ pose[:3, :3].T + pose[:3, 3]
         centers = ((source_centers + target['centers'][b]) / 2).detach()
-        # Transport aligns component labels; no annotation pairs are used.
         source_features, target_features = source['feature_centers'][a], target['feature_centers'][b]
         common_features = (source_features + target_features) / 2
         common_embeddings = F.normalize(output['cluster_head'](common_features.float()), dim=-1)
@@ -187,32 +285,38 @@ class UnsupervisedDistributionLoss(nn.Module):
         teacher, _ = local_teacher(points, centers, neighbors, points.new_ones(len(centers)),
             self.config.get('cross_transport_epsilon', .05), self.config.get('transport_iterations', 30),
             torch.cat(feature_costs), valid=valid)
-        # Own-cloud proximity cannot prove overlap. Require geometric support
-        # from matched components of the opposite cloud under our estimated pose.
+        # Overlap support: proximity to matched components of the opposite cloud
+        # under the estimated pose.
         support = torch.cat(support_chunks).detach()
         consistency = confidence_weighted_kl(log_probability, teacher, valid, support,
             self.config.get('teacher_confidence_floor', .1))
         overlap = torch.cat((source['overlap'], target['overlap']))
-        # This is an estimated-geometry target, not a true overlap annotation.
         overlap_consistency = F.binary_cross_entropy(overlap.clamp(1e-6, 1 - 1e-6), support)
         return consistency + self.config.get('estimated_overlap_weight', .1) * overlap_consistency
 
     def forward(self, output):
+        output = self.frozen_pose(output)
         source, target = output['source'], output['target']
         self_source, residual_source = self.self_loss(source)
         self_target, residual_target = self.self_loss(target)
         self_consistency = (self_source + self_target) / 2
-        cross_consistency = self.cross_loss(output)
+        zero = (source['features'].sum() + target['features'].sum()) * 0
+        # Disabled objectives are skipped and report zero.
+        cross_consistency = self.cross_loss(output) if self.config.get('w_cross_consistency', 1.) != 0 else zero
         local = (self.local_loss(source) + self.local_loss(target)) / 2
-        cross_pseudo, pseudo_fraction, pseudo_confidence = self.pseudo_loss(output)
+        if self.config.get('w_cross_pseudo', .5) != 0:
+            cross_pseudo, pseudo_fraction, pseudo_confidence = self.pseudo_loss(output)
+        else:
+            cross_pseudo, pseudo_fraction, pseudo_confidence = zero, zero.detach(), zero.detach()
         view_loss, view_active, view_repeatability, view_cosine = self.self_view_loss(output)
         view_overlap = self.self_view_overlap_loss(output)
+        teacher_overlap = self.teacher_overlap_loss(output)
+        pseudo_view_loss, pseudo_view_active = self.pseudo_view_loss(output)
         moments = [feature_moments(d['features'], self.config.get('feature_regularization_points', 2048),
                    self.config.get('feature_std_floor', .5)) for d in (source, target)]
         variance = sum(item[0] for item in moments) / 2
         covariance = sum(item[1] for item in moments) / 2
-        # A weak prior guards the all-outlier stationary solution; no true
-        # overlap ratio is read. The threshold is an explicit method setting.
+        # A weak prior guards against the all-outlier stationary solution.
         overlap_prior = sum(F.relu(self.config.get('overlap_floor', .05) - d['overlap'].mean()).square()
                             for d in (source, target)) / 2
         self_consistency = self_consistency + self.config.get('overlap_prior_weight', .1) * overlap_prior
@@ -224,6 +328,8 @@ class UnsupervisedDistributionLoss(nn.Module):
                 + self.config.get('w_feature_covariance', .01) * covariance)
         loss = loss + self.config.get('w_self_view', .5) * view_loss
         loss = loss + self.config.get('w_self_view_overlap', 0.) * view_overlap
+        loss = loss + self.config.get('w_teacher_overlap', 0.) * teacher_overlap
+        loss = loss + self.config.get('w_pseudo_view', 0.) * pseudo_view_loss
         superpoint_loss = loss.new_zeros(())
         superpoint_coverage = superpoint_groups = superpoint_loss
         if self.config.get('w_superpoint_consistency', 0.) > 0:
@@ -238,7 +344,8 @@ class UnsupervisedDistributionLoss(nn.Module):
             cross_pseudo=cross_pseudo, feature_variance=variance, feature_covariance=covariance,
             pseudo_match_fraction=pseudo_fraction, pseudo_match_confidence=pseudo_confidence,
             self_view_loss=view_loss, self_view_active=view_active, self_view_overlap=view_overlap,
-            self_view_repeatability=view_repeatability, self_view_positive_cosine=view_cosine,
+            teacher_overlap=teacher_overlap, self_view_repeatability=view_repeatability, self_view_positive_cosine=view_cosine,
+            pseudo_view_loss=pseudo_view_loss, pseudo_view_active=pseudo_view_active,
             local_coverage=(source['local_coverage'].float().mean() + target['local_coverage'].float().mean()) / 2,
             local_multiple_candidates=sum((d['neighbor_mask'].sum(-1) > 1).float().mean()
                                           for d in (source, target)) / 2,

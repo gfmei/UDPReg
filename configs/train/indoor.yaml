@@ -18,25 +18,8 @@ model:
   - 64
   - 128
   sparse_stem_kernel_size: 5
-  kpconv_query_chunk_size: 1024
-  checkpoint_kpconv: true
-  num_layers: 4
-  in_points_dim: 3
-  first_feats_dim: 128
   final_feats_dim: 32
-  first_subsampling_dl: 0.02
   in_feats_dim: 1
-  conv_radius: 2.5
-  deform_radius: 5.0
-  num_kernel_points: 15
-  KP_extent: 2.0
-  KP_influence: linear
-  aggregation_mode: sum
-  fixed_kernel_points: center
-  use_batch_norm: true
-  batch_norm_momentum: 0.02
-  deformable: false
-  modulated: false
   add_cross_score: true
   condition_feature: true
   n_clu: 128
@@ -57,7 +40,6 @@ model:
   posterior_temperature: 0.2
   posterior_chunk_size: 1024
 overlap_attention_module:
-  attention_backend: serialized
   serialization_orders:
   - z
   - z-trans
@@ -71,7 +53,6 @@ overlap_attention_module:
   checkpoint_attention: true
   score_transfer_chunk_size: 256
   gnn_feats_dim: 256
-  dgcnn_k: 10
   num_head: 4
   nets:
   - self
@@ -137,6 +118,7 @@ optimiser:
 dataset:
   registration_method: udp
   registration_readout: conditional
+  registration_component_matching: mutual
   fine_confidence_threshold: 0.05
   input_voxel_size: 0.02
   input_voxel_method: representative

@@ -27,12 +27,7 @@ def partial_transport(cost, source_mass, target_mass, bin_cost=.5, epsilon=.05, 
 
 
 def gaussian_transport(source, target, config, normalize_inliers=False):
-    """Diagonal Gaussian W2 cost, avoiding high-dimensional density underflow.
-
-    The paper's Gaussian-distribution matching is retained; W2 is the stable
-    covariance-aware cost used by this sparse extension, rather than a claim
-    that the paper's density-L2 formula is reproduced exactly.
-    """
+    """Partial transport between GMM components with a diagonal-Gaussian W2 cost."""
     cost = torch.cdist(source['feature_centers'], target['feature_centers']).square()
     cost = cost + torch.cdist(source['feature_variance'].sqrt(), target['feature_variance'].sqrt()).square()
     source_mass,target_mass=source['mass'],target['mass']
@@ -61,17 +56,28 @@ def component_matches(transport, threshold=.1, limit=128):
 
 
 @torch.no_grad()
-def symmetric_component_matches(transport,threshold=.1,limit=128):
-    """Mutual matches using geometric-mean conditional confidence."""
+def symmetric_component_matches(transport,threshold=.1,limit=128,mutual=True):
+    """Bounded component pairs using geometric-mean conditional confidence.
+
+    Threshold matching permits overlapping mixture components to correspond
+    to multiple components.
+    """
+    if not 0 < threshold <= 1 or limit < 1:
+        raise ValueError('Component threshold must be in (0, 1] and limit positive')
     real=transport[:-1,:-1]
     row_mass=transport[:-1].sum(-1,keepdim=True)
     col_mass=transport[:,:-1].sum(0,keepdim=True)
     confidence=real/(row_mass*col_mass).sqrt().clamp(min=1e-12)
-    score,target=confidence.max(-1)
-    source=torch.arange(len(real),device=real.device)
-    keep=(confidence.argmax(0)[target]==source)&(score>=threshold)
-    pairs=torch.stack((source[keep],target[keep]),-1)
-    score=score[keep]
+    if mutual:
+        score,target=confidence.max(-1)
+        source=torch.arange(len(real),device=real.device)
+        keep=(confidence.argmax(0)[target]==source)&(score>=threshold)
+        pairs=torch.stack((source[keep],target[keep]),-1)
+        score=score[keep]
+    else:
+        source,target=(confidence>=threshold).nonzero(as_tuple=True)
+        pairs=torch.stack((source,target),-1)
+        score=confidence[source,target]
     if len(score)>limit:
         take=score.topk(limit).indices
         pairs,score=pairs[take],score[take]
@@ -131,7 +137,7 @@ def posterior_distribution(points, features, overlap, embedding, temperature, co
 
 def local_teacher(points, centers, neighbors, marginal, epsilon=.05, iterations=30, feature_cost=None, valid=None,
                   point_mass=None):
-    """Paper's empirical posterior, restricted to the supplied local graph."""
+    """Empirical posterior from entropic transport on the supplied local graph."""
     with torch.no_grad():
         distance = (points[:, None].detach() - centers[neighbors].detach()).square().sum(-1)
         valid = torch.ones_like(neighbors, dtype=torch.bool) if valid is None else valid
@@ -157,8 +163,8 @@ def local_teacher(points, centers, neighbors, marginal, epsilon=.05, iterations=
         q = q / q.sum().clamp(min=1e-8)
         transport = sparse_sinkhorn(cost[valid], rows, columns, p, q, epsilon, iterations)
         row_sum = transport.new_zeros(len(points)).index_add_(0, rows, transport)
-        # A disconnected support need not admit exact global marginals. Keep
-        # every row probabilistic and report the remaining marginal residual.
+        # Rows without transport mass fall back to a local softmax; the marginal
+        # residual is reported.
         fallback = (-cost / epsilon).masked_fill(~valid, torch.finfo(cost.dtype).min).softmax(-1)[valid]
         values = torch.where(row_sum[rows] > 1e-30,
             transport / row_sum[rows].clamp(min=1e-30), fallback)

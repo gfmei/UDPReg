@@ -1,4 +1,4 @@
-"""Measure attention training latency and peak allocation on the selected device."""
+"""Measure serialized-attention training latency and peak allocation on the selected device."""
 
 import argparse
 import gc
@@ -12,25 +12,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
 
-from models.gcn import GCN
 from models.serialization import serialize_points
 from models.serialized_attention import SerializedGCN
 
 
-def measure(kind, count, args):
+def measure(count, args):
     device = torch.device(args.device)
     names = ['self', 'cross', 'self']
-    model = (GCN(args.heads, args.channels, 10, names) if kind == 'legacy' else
-             SerializedGCN(args.heads, args.channels, names, patch_size=args.patch_size,
-                           cross_tokens=args.cross_tokens, checkpoint_attention=True)).to(device).train()
+    model = SerializedGCN(args.heads, args.channels, names, patch_size=args.patch_size,
+                          cross_tokens=args.cross_tokens, checkpoint_attention=True).to(device).train()
     generator = torch.Generator().manual_seed(0)
     cpu_coords = [torch.rand(1, count, 3, generator=generator) * 20 for _ in range(2)]
     start = time.perf_counter()
-    orders = [serialize_points(coord)[0][0] for coord in cpu_coords] if kind == 'serialized' else None
+    orders = [serialize_points(coord)[0][0] for coord in cpu_coords]
     preprocessing_ms = (time.perf_counter() - start) * 1000
     coords = [coord.transpose(1, 2).to(device) for coord in cpu_coords]
     features = [torch.randn(1, args.channels, count, device=device, requires_grad=True) for _ in range(2)]
-    kwargs = {'serialized_orders': [order.to(device) for order in orders]} if orders is not None else {}
+    kwargs = {'serialized_orders': [order.to(device) for order in orders]}
     use_cuda = device.type == 'cuda'
 
     def step():
@@ -58,7 +56,7 @@ def measure(kind, count, args):
         if use_cuda:
             torch.cuda.synchronize()
         times.append((time.perf_counter() - start) * 1000)
-    result = dict(backend=kind, points_per_cloud=count, median_step_ms=statistics.median(times),
+    result = dict(backend='serialized', points_per_cloud=count, median_step_ms=statistics.median(times),
                   cpu_serialization_ms=preprocessing_ms, parameters=sum(p.numel() for p in model.parameters()))
     if use_cuda:
         peak = torch.cuda.max_memory_allocated(device)
@@ -91,10 +89,9 @@ def main():
                   amp=not args.no_amp and args.device.startswith('cuda'), patch_size=args.patch_size,
                   cross_tokens=args.cross_tokens, steps=args.steps, measurements=[])
     for count in args.points:
-        for kind in ('legacy', 'serialized'):
-            measurement = measure(kind, count, args)
-            result['measurements'].append(measurement)
-            print(json.dumps(measurement), flush=True)
+        measurement = measure(count, args)
+        result['measurements'].append(measurement)
+        print(json.dumps(measurement), flush=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2) + '\n')

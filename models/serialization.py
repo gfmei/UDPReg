@@ -1,8 +1,7 @@
-"""PTv3-style Morton/Hilbert spatial orderings using integer PyTorch operations.
+"""Morton/Hilbert spatial orderings using integer PyTorch operations.
 
-Uses the public Skilling Hilbert transform, with x/y transposition for the
-alternate curves. No Pointcept package, custom CUDA kernels or bit expansions
-of shape (N, 3, depth) are needed.
+Uses the Skilling Hilbert transform, with x/y transposition for the
+alternate curves.
 """
 
 import torch
@@ -38,8 +37,7 @@ def curve_codes(grid, depth=16, order='z', validate=True, active_depth=None):
     if order.startswith('hilbert'):
         xyz = xyz.clone()
         useful_depth = depth if active_depth is None else active_depth
-        # A leading all-zero bit only cycles (x,y,z)->(z,x,y). Collapse those
-        # passes while preserving the configured-depth Hilbert codes exactly.
+        # Leading all-zero bits only cycle (x,y,z)->(z,x,y); apply those cycles directly.
         rotations = (depth - useful_depth) % 3
         if rotations:
             xyz = xyz[..., (2, 0, 1) if rotations == 1 else (1, 2, 0)].clone()

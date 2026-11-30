@@ -1,4 +1,4 @@
-"""Bounded candidate kNN from multiple Morton/Hilbert curves, without N*M distances."""
+"""Approximate kNN from candidates along multiple Morton/Hilbert curves."""
 
 import torch
 

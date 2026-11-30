@@ -1,29 +1,38 @@
-"""Score matching policies on generated views; no real registration labels."""
+"""Score matching policies on generated views."""
 
 import numpy as np
 import torch
 
 
-def score_generated_matching(model,output,mode,budget=1000,seed=17,reference_pairs=None):
+from lib.descriptor_matching import descriptor_correspondences
+
+
+def score_generated_matching(model,output,mode,budget=1000,seed=17,reference_pairs=None,keypoints=5000):
     import open3d as o3d
-    previous=model.config.get('registration_readout','legacy')
-    model.config['registration_readout']=mode
-    try:
-        pairs,confidence=model.point_correspondences(output)
-    finally:
-        model.config['registration_readout']=previous
+    if mode in ('nn', 'mnn'):
+        pairs,confidence=descriptor_correspondences(output['source'],output['target'],keypoints,seed,mutual=mode=='mnn')
+    else:
+        previous=model.config.get('registration_readout','legacy')
+        model.config['registration_readout']=mode
+        try:
+            pairs,confidence=model.point_correspondences(output)
+        finally:
+            model.config['registration_readout']=previous
     predicted=len(pairs)
     if len(pairs)>budget:
-        weights=confidence.cpu().numpy().astype(np.float64).clip(min=1e-12)
-        take=np.random.default_rng(seed).choice(len(pairs),budget,replace=False,p=weights/weights.sum())
-        pairs=pairs[torch.as_tensor(take,device=pairs.device)]
+        if mode in ('nn', 'mnn'):
+            take=confidence.topk(budget).indices
+        else:
+            weights=confidence.cpu().numpy().astype(np.float64).clip(min=1e-12)
+            take=np.random.default_rng(seed).choice(len(pairs),budget,replace=False,p=weights/weights.sum())
+            take=torch.as_tensor(take,device=pairs.device)
+        pairs=pairs[take]
     source,target=output['source']['points'],output['target']['points']
     if reference_pairs is None:
         if len(source)!=len(target):
             raise ValueError('Unequal generated views require augmentation identities for scoring')
         source_ids=torch.arange(len(source),device=source.device)
         target_ids=source_ids
-        # Identity exists by augmentation construction and is used only for scoring.
         ratio=float(((target[pairs[:,0]]-target[pairs[:,1]]).norm(dim=-1)<.1).float().mean()) if len(pairs) else 0.
     else:
         from lib.pose_teacher import weighted_rigid_fit

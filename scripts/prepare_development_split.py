@@ -50,7 +50,7 @@ def prepare(train, validation, output, train_count=512, val_count=32, seed=20261
     audit=dict(seed=seed,warmup_pairs=len(warmup['src']),raw_validation_pairs=len(raw_validation['src']),
         strict_validation_pairs=len(strict_validation['src']),strict_validation_clouds=len(holdout),
         filtered_training_pairs=len(strict_train['src']),warmstart_training_cloud_overlap=0,
-        filtered_training_cloud_overlap=0,real_annotations_used=False)
+        filtered_training_cloud_overlap=0)
     (output/'split_audit.json').write_text(json.dumps(audit,indent=2)+'\n')
     (output/'train_indices.json').write_text(json.dumps(train_ids.tolist())+'\n')
     (output/'val_indices.json').write_text(json.dumps(val_ids.tolist())+'\n')

@@ -2,31 +2,13 @@
 # Upstream revision: fb5e1cb00cdc1ee53d8b8fa8bcfeec75a3a8e595
 # See THIRD_PARTY_NOTICES.md and UPSTREAM.json in this directory.
 """
-Sparse-convolutional backbone of Predator, ported from MinkowskiEngine to spconv 2.x.
+Sparse-convolutional residual U-Net (spconv 2.x) with overlap attention.
 
-Layer-by-layer mapping (see also models/common.py and lib/spconv_utils.py):
-
-	ME.MinkowskiConvolution(k, stride=1)          -> spconv.SubMConv3d(k)
-	    a stride-1 Minkowski convolution writes to the input coordinates only,
-	    i.e. it is a submanifold convolution
-	ME.MinkowskiConvolution(k=3, stride=2)        -> spconv.SparseConv3d(3, stride=2, padding=1)
-	ME.MinkowskiConvolutionTranspose(k=3, s=2)    -> spconv.SparseInverseConv3d(3, indice_key=<paired down conv>)
-	    keying the transposed convolution to its encoder counterpart restores exactly
-	    the encoder coordinates (same order), so the skip connections become a plain
-	    torch.cat over features instead of ME.cat
-	ME.SparseTensor(f, coordinate_map_key=..)     -> x.replace_feature(f)
-	ME.MinkowskiBatchNorm / MinkowskiInstanceNorm -> models.common.SparseBatchNorm / SparseInstanceNorm
-
-Convolutions that share an `indice_key` share their rulebook, so a key encodes
-(resolution, kernel size). Pushing both src and tgt through the same modules is safe
-because spconv caches rulebooks on the tensor, not on the layer.
-
-One deliberate difference: for a stride-2 kernel-3 convolution MinkowskiEngine emits
-one output voxel per floor(coord / 2), while spconv emits every output voxel whose
-receptive field contains an active input, which is a slightly larger set on odd
-coordinates. Architecture, parameter shapes and parameter count are unchanged, but
-the two libraries are not numerically identical, so MinkowskiEngine checkpoints
-cannot be loaded here -- the model has to be trained with this code.
+Each SparseInverseConv3d is keyed to its encoder SparseConv3d and restores the
+encoder coordinates in the same order, so skip connections concatenate features
+directly. Convolutions that share an `indice_key` share their rulebook, so a key
+encodes (resolution, kernel size). Pushing both src and tgt through the same
+modules is safe because spconv caches rulebooks on the tensor, not on the layer.
 """
 import torch
 import torch.nn as nn
@@ -229,14 +211,12 @@ class ResUNet2(nn.Module):
 		################################
 		# overlap attention module
 		# The batch is laid out as one padded block [B, N_max, C] plus a validity mask, and
-		# every attention in here is masked, so the pairs of a batch never mix. The original
-		# implementation concatenated them and could only be trained with batch_size = 1.
+		# every attention in here is masked, so the pairs of a batch never mix.
 		src_batch, tgt_batch = src.indices[:,0].long(), tgt.indices[:,0].long()
 		src_feats, src_mask, src_index = to_dense_batch(src.features, src_batch, src.batch_size)
 		tgt_feats, tgt_mask, tgt_index = to_dense_batch(tgt.features, tgt_batch, tgt.batch_size)
-		# the attention consumes the bottleneck voxel coordinates (1/8 grid) through the
-		# rotary embedding of models/attention.py, which only depends on coordinate differences --
-		# so the shift that lib/spconv_utils.make_sparse_tensor applies cancels out
+		# the attention uses the bottleneck voxel coordinates (1/8 grid); its rotary embedding
+		# depends only on coordinate differences, so the input coordinate shift cancels out
 		src_pcd, _, _ = to_dense_batch(src.indices[:,1:].float(), src_batch, src.batch_size)
 		tgt_pcd, _, _ = to_dense_batch(tgt.indices[:,1:].float(), tgt_batch, tgt.batch_size)
 
@@ -252,7 +232,7 @@ class ResUNet2(nn.Module):
 			tgt_feats, tgt_scores = self.proj_feats(tgt_feats.float()), self.proj_score(tgt_feats.float())
 
 
-		# 3. Exact cross-overlap transfer with bounded query chunks.
+		# 3. transfer overlap scores between the two clouds
 		src_scores_x, tgt_scores_x = self.attention.transfer_scores(
 			src_feats, tgt_feats, src_scores, tgt_scores, src_mask, tgt_mask,
 			torch.exp(self.epsilon) + 0.03)
@@ -352,9 +332,6 @@ class ResUNetBN2C(ResUNet2):
 	CHANNELS = [None, 32, 64, 128, 256]
 	TR_CHANNELS = [None, 64, 64, 64, 128]
 	BLOCK_NORM_TYPE = 'IN'
-
-	# CHANNELS = [None, 64, 128, 256, 512]
-	# TR_CHANNELS = [None, 64, 128, 128, 256]
 
 
 class ResUNetBN2D(ResUNet2):

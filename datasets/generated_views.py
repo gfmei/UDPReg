@@ -1,6 +1,38 @@
-"""Contiguous partial augmentations with identities created by the augmentation."""
+"""Partial views generated from a single point cloud."""
 
 import numpy as np
+
+
+def thin_views(source, target, pairs=None, keep_probability=.8, minimum_shared=32):
+    """Randomly subsample two generated views and keep their shared point pairs."""
+    if not 0 < keep_probability <= 1:
+        raise ValueError('keep_probability must be in (0, 1]')
+    if not len(source) or not len(target) or minimum_shared < 1:
+        raise ValueError('generated views and minimum_shared must be nonempty/positive')
+    if pairs is None:
+        if len(source) != len(target):
+            raise ValueError('unequal generated views require shared identities')
+        pairs = np.column_stack((np.arange(len(source)), np.arange(len(target))))
+    pairs = np.asarray(pairs, dtype=np.int64).reshape(-1, 2)
+    if not len(pairs):
+        raise ValueError('generated thinning requires shared identities')
+    if keep_probability == 1:
+        return source.copy(), target.copy(), pairs.copy(), np.arange(len(source)), np.arange(len(target))
+    masks = [np.random.random(len(points)) < keep_probability for points in (source, target)]
+    shared = masks[0][pairs[:, 0]] & masks[1][pairs[:, 1]]
+    required = min(minimum_shared, len(pairs))
+    if shared.sum() < required:
+        missing = np.flatnonzero(~shared)
+        added = np.random.choice(missing, required - int(shared.sum()), replace=False)
+        masks[0][pairs[added, 0]] = True
+        masks[1][pairs[added, 1]] = True
+    kept = [np.flatnonzero(mask) for mask in masks]
+    maps = [np.full(len(points), -1, dtype=np.int64) for points in (source, target)]
+    for mapping, indices in zip(maps, kept):
+        mapping[indices] = np.arange(len(indices))
+    survived = masks[0][pairs[:, 0]] & masks[1][pairs[:, 1]]
+    identities = np.column_stack((maps[0][pairs[survived, 0]], maps[1][pairs[survived, 1]]))
+    return source[kept[0]].copy(), target[kept[1]].copy(), identities, kept[0], kept[1]
 
 
 def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_range=None,
@@ -21,8 +53,6 @@ def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_ra
             direction /= max(np.linalg.norm(direction), 1e-12)
             keep = max(required, int(np.ceil(np.random.uniform(minimum, maximum) * count)))
             projection = centered @ direction
-            # Half-space selection preserves spatial neighborhoods, rather
-            # than imposing a global fixed point-count budget.
             selected = np.argpartition(projection, count - keep)[count - keep:]
             views.append(np.sort(selected))
         shared, source, target = np.intersect1d(*views, assume_unique=True, return_indices=True)
@@ -30,8 +60,6 @@ def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_ra
             pairs = np.column_stack((source, target)).astype(np.int64)
             result = (points[views[0]].copy(), points[views[1]].copy(), pairs)
             return (*result, *views) if return_indices else result
-    # A shared half-space guarantees usable identities even for unusually
-    # disconnected fragments. No real registration labels are read.
     keep = max(required, int(np.ceil(maximum * count)))
     selected = np.argsort(centered[:, 0], kind='stable')[-keep:]
     pairs = np.column_stack((np.arange(keep), np.arange(keep))).astype(np.int64)
@@ -40,12 +68,7 @@ def partial_views(points, minimum=.45, maximum=.8, minimum_shared=32, overlap_ra
 
 
 def overlap_controlled_views(points, minimum, maximum, minimum_shared, overlap_range, return_indices=False):
-    """Crop two projection intervals with a prescribed shared/smaller fraction.
-
-    Counts scale with the parent cloud. Identities come from these intervals,
-    before noise/rotation, and are never estimated from real pair annotations.
-    Unlike rejection sampling, this cannot silently fall back to full overlap.
-    """
+    """Crop two projection intervals with a prescribed overlap ratio."""
     low, high = overlap_range
     if not 0 < low <= high <= 1:
         raise ValueError('Generated overlap ratios must satisfy 0 < min <= max <= 1')

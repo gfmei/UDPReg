@@ -60,7 +60,6 @@ class LocalPosterior(nn.Module):
     def forward(self, points, embeddings, anchors, prototypes, neighbors, distance, valid, temperature):
         # A shared origin controls numerical range. Rotating both Q and K
         # gives a dot product depending on anchor-minus-point displacement.
-        # Rotate the small prototype set once, rather than in every chunk.
         positions = points
         if self.mode == 'local_rope':
             origin = anchors.detach().mean(0)

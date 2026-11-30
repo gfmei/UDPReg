@@ -1,4 +1,4 @@
-"""Measure full-cloud model/loss/optimizer steps for spconv and KPConv."""
+"""Measure full-cloud model/loss/optimizer training steps for the spconv backbone."""
 
 import argparse
 import gc
@@ -14,7 +14,6 @@ from easydict import EasyDict
 import numpy as np
 import torch
 
-from configs.models import architectures
 from datasets.dataloader import get_dataloader
 from datasets.indoor import IndoorDataset
 from lib.utils import load_config, setup_seed
@@ -27,8 +26,7 @@ def measure(args, backbone):
     setup_seed(args.seed)
     config = EasyDict(load_config(args.config))
     config.training_regime = config.get('training_regime', 'unsupervised')
-    config.update(backbone=backbone, mode='train', compute_superpoints=False, max_input_points=0,
-                  architecture=architectures['indoor'], gpu_mode=True)
+    config.update(backbone=backbone, mode='train', compute_superpoints=False, max_input_points=0, gpu_mode=True)
     if args.root:
         config.root = args.root
     if args.neighbor_backend:
@@ -37,11 +35,9 @@ def measure(args, backbone):
         full_info = pickle.load(handle)
     indices = np.linspace(0, len(full_info['src']) - 1, args.warmup + args.pairs, dtype=int)
     info = {key: [value[i] for i in indices] for key, value in full_info.items()}
-    # Match exactly the same clouds/geometry across backbones. The network is
-    # in training mode; only random input augmentation is disabled here.
+    # The network is in training mode; only random input augmentation is disabled here.
     dataset = IndoorDataset(info, config, data_augmentation=False)
-    limits = [41, 38, 38, 39] if backbone == 'kpconv' else []
-    loader, _ = get_dataloader(dataset, num_workers=args.workers, shuffle=False, neighborhood_limits=limits)
+    loader = get_dataloader(dataset, num_workers=args.workers, shuffle=False)
     unsupervised = config.get('training_regime') == 'unsupervised'
     if config.training_regime not in ('unsupervised', 'supervised_legacy'):
         raise ValueError('Unknown training regime')
@@ -118,7 +114,6 @@ def main():
     parser.add_argument('--config', default='configs/train/indoor.yaml')
     parser.add_argument('--root')
     parser.add_argument('--neighbor-backend', choices=('auto','exact','multicurve'))
-    parser.add_argument('--backbones', nargs='+', choices=('spconv', 'kpconv'), default=['kpconv', 'spconv'])
     parser.add_argument('--pairs', type=int, default=32)
     parser.add_argument('--warmup', type=int, default=4)
     parser.add_argument('--workers', type=int, default=4)
@@ -130,10 +125,8 @@ def main():
     if args.pairs < 1 or args.warmup < 1:
         parser.error('pairs and warmup must be positive')
     torch.set_num_threads(args.threads)
-    rows = []
-    for backbone in args.backbones:
-        rows.append(measure(args, backbone))
-        print(json.dumps(rows[-1]), flush=True)
+    rows = [measure(args, 'spconv')]
+    print(json.dumps(rows[-1]), flush=True)
     config = load_config(args.config)
     record = dict(gpu=torch.cuda.get_device_name(), torch_version=torch.__version__,
         input_voxel_size=config['input_voxel_size'], input_point_count_cap=None,
@@ -141,7 +134,6 @@ def main():
                         neighbor_backend=args.neighbor_backend or config.get('gmm_neighbor_backend','auto'),
                         radius_m=config.get('gmm_radius', .4), spatial_sigma_m=config.get('gmm_spatial_sigma', .2)),
         saliency_supervision=args.saliency, augmentation=False,
-        note='Training-mode steps including collation, configured objective and optimizer; different backbone parameter counts.',
         measurements=rows)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2) + '\n')
